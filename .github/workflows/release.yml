@@ -32,16 +32,19 @@ jobs:
           echo "VERSION $v, page $page"
           [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::VERSION must look like 1.2.3"; exit 1; }
           [ "$v" = "$page" ] || { echo "::error::VERSION ($v) and the page's app-version ($page) differ"; exit 1; }
-          grep -q ">v$v<" display-test-patterns.html || { echo "::error::header still shows an old version"; exit 1; }
-          grep -q ">$v<" display-test-patterns.html || { echo "::error::About still shows an old version"; exit 1; }
+          grep -qF ">v$v<" display-test-patterns.html || { echo "::error::header still shows an old version"; exit 1; }
+          grep -qF ">$v<" display-test-patterns.html || { echo "::error::About still shows an old version"; exit 1; }
           grep -qF "$v" .github/release-notes.md || { echo "::error::.github/release-notes.md doesn't mention $v"; exit 1; }
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
       - name: Check the page works offline and its script parses
         run: |
-          ext="$(grep -oE '(src|href)="https?://[^"]+"|url\(https?://[^)]+\)|@import' display-test-patterns.html | grep -vE 'href="https://(github\.com/noelchan127|noelchan127\.github\.io)' || true)"
+          ext="$(grep -oE "(src|href)=[\"'](https?:)?//[^\"']+[\"']|url\([\"']?(https?:)?//[^)]+\)|@import\b" display-test-patterns.html | grep -vE '^href="https://(github\.com/noelchan127(/|")|noelchan127\.github\.io(/|"))' || true)"
           [ -z "$ext" ] || { echo "::error::page loads something from the internet:"; echo "$ext"; exit 1; }
-          python3 -c "import re;s=open('display-test-patterns.html').read();open('page.js','w').write('\n'.join(re.findall(r'<script>(.*?)</script>',s,re.S)))"
+          python3 -c "import re;s=open('display-test-patterns.html').read();open('page.js','w').write('\n'.join(re.findall(r'<script\b[^>]*>(.*?)</script>',s,re.S)))"
+          [ -s page.js ] || { echo "::error::no inline <script> found"; exit 1; }
+          net="$(grep -oE '\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b' page.js || true)"
+          [ -z "$net" ] || { echo "::error::script references network APIs: $net"; exit 1; }
           node --check page.js
 
   release:
