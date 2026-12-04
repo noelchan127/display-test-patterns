@@ -39,7 +39,7 @@ jobs:
 
       - name: Check the page works offline and its script parses
         run: |
-          ext="$(grep -oE '(src|href)="https?://[^"]+"|url\(https?://[^)]+\)|@import' display-test-patterns.html | grep -v 'href="https://github.com/noelchan127' || true)"
+          ext="$(grep -oE '(src|href)="https?://[^"]+"|url\(https?://[^)]+\)|@import' display-test-patterns.html | grep -vE 'href="https://(github\.com/noelchan127|noelchan127\.github\.io)' || true)"
           [ -z "$ext" ] || { echo "::error::page loads something from the internet:"; echo "$ext"; exit 1; }
           python3 -c "import re;s=open('display-test-patterns.html').read();open('page.js','w').write('\n'.join(re.findall(r'<script>(.*?)</script>',s,re.S)))"
           node --check page.js
