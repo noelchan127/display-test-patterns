@@ -1,0 +1,67 @@
+name: Check and release
+
+# - Every push and pull request checks the page.
+# - A push to main publishes release v<VERSION> when that release doesn't exist yet,
+#   with the page attached as display-test-patterns-v<VERSION>.html.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check version numbers match
+        id: ver
+        run: |
+          v="$(tr -d '[:space:]' < VERSION)"
+          page="$(grep -oP '<meta name="app-version" content="\K[^"]+' display-test-patterns.html)"
+          echo "VERSION $v, page $page"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::VERSION must look like 1.2.3"; exit 1; }
+          [ "$v" = "$page" ] || { echo "::error::VERSION ($v) and the page's app-version ($page) differ"; exit 1; }
+          grep -q ">v$v<" display-test-patterns.html || { echo "::error::header still shows an old version"; exit 1; }
+          grep -q ">$v<" display-test-patterns.html || { echo "::error::About still shows an old version"; exit 1; }
+          grep -qF "$v" .github/release-notes.md || { echo "::error::.github/release-notes.md doesn't mention $v"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Check the page works offline and its script parses
+        run: |
+          ext="$(grep -oE '(src|href)="https?://[^"]+"|url\(https?://[^)]+\)|@import' display-test-patterns.html | grep -v 'href="https://github.com/noelchan127' || true)"
+          [ -z "$ext" ] || { echo "::error::page loads something from the internet:"; echo "$ext"; exit 1; }
+          python3 -c "import re;s=open('display-test-patterns.html').read();open('page.js','w').write('\n'.join(re.findall(r'<script>(.*?)</script>',s,re.S)))"
+          node --check page.js
+
+  release:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Publish release if it doesn't exist yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.check.outputs.version }}
+        run: |
+          if gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release v$V already exists, nothing to do."; exit 0
+          fi
+          mkdir dist && cp display-test-patterns.html "dist/display-test-patterns-v$V.html"
+          gh release create "v$V" "dist/display-test-patterns-v$V.html" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Display Test Patterns $V" --notes-file .github/release-notes.md
