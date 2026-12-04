@@ -3,6 +3,8 @@ name: Check and release
 # - Every push and pull request checks the page.
 # - A push to main publishes release v<VERSION> when that release doesn't exist yet,
 #   with the page attached as display-test-patterns-v<VERSION>.html.
+# - Every push to main then puts the latest release's page on GitHub Pages, so the website
+#   always matches the newest release, never unreleased changes.
 on:
   push:
     branches: ['**']
@@ -65,3 +67,34 @@ jobs:
           gh release create "v$V" "dist/display-test-patterns-v$V.html" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Display Test Patterns $V" --notes-file .github/release-notes.md
+
+  pages:
+    needs: release
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Get the latest release's page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern 'display-test-patterns-v*.html' --dir dl
+          ls dl
+          [ "$(ls dl | wc -l)" = 1 ] || { echo "::error::expected exactly one page in the latest release"; exit 1; }
+          mkdir site && cp dl/*.html site/index.html
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
