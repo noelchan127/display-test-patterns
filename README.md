@@ -16,6 +16,12 @@ The patterns are standard (SDR) content. For HDR, use the Windows HDR Calibratio
 
 The version number is in `VERSION` and in the page's `app-version` tag; they must match. When `VERSION` changes on `main`, the release workflow checks the page and publishes release `vX.Y.Z` with the versioned file attached. Release notes come from `.github/release-notes.md`.
 
+## Reporting a problem
+
+Use **Security → Report a vulnerability** on this page to report a problem privately; see [SECURITY.md](SECURITY.md).
+
 ## Licence
 
-No licence yet. Copyright © 2026 Noel Chan. All rights reserved.
+Copyright © 2026 Noel Chan. Display Test Patterns is free software: you can share and modify it under the terms of the GNU General Public License, version 3 or (at your option) any later version. See [LICENSE](LICENSE). It comes with no warranty.
+
+The built-in Archivo font is under the SIL Open Font License 1.1; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
