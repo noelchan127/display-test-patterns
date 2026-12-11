@@ -22,3 +22,6 @@ Download **display-test-patterns-v1.2.0.html** below, save it anywhere on your c
 
 ### Behind the scenes
 - A browser test now opens the page in a headless browser on every change, checking every pattern at several display scalings, and must pass before a release is published
+
+### For the next release
+- About section: new link to all my apps at [noelchan127.github.io](https://noelchan127.github.io/)
