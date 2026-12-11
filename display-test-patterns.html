@@ -88,8 +88,9 @@ button:focus-visible,a:focus-visible,pre:focus-visible{outline:3px solid #3a8dff
 #fs.cur{cursor:default}
 .hint{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:rgba(20,20,20,.88);color:#eee;padding:10px 12px 10px 18px;border-radius:999px;font:500 14px Archivo,sans-serif;white-space:nowrap;transition:opacity .4s;max-width:calc(100vw - 24px);overflow:hidden}
 .hint.off{opacity:0;pointer-events:none}
+.hint #hn,.hint button{flex:none}.hint .k{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hint button{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:#eee;color:#111;font:600 14px Archivo,sans-serif;cursor:pointer}
-@media(max-width:700px){.guide,.steps,.abt{grid-template-columns:minmax(0,1fr)}.pv{aspect-ratio:4/3}.txt>div{padding:6px 10px;line-height:1.3}.txt>div>div:last-child{display:none}}
+@media(max-width:700px){.guide,.steps,.abt{grid-template-columns:minmax(0,1fr)}.pv{aspect-ratio:4/3}.txt>div{padding:6px 10px;line-height:1.3}#pv .txt>div>div:last-child{display:none}}
 @media(max-width:600px){.hint .k{display:none}}
 </style>
 </head>
@@ -969,12 +970,13 @@ const T_SHARP=[
 /* grid of numbered patches: used by black and white level patterns */
 function grid(x,W,H,u,bg,levels,col,lab){
   x.fillStyle=bg;x.fillRect(0,0,W,H);
-  const n=levels.length,cols=W>=H*1.2?10:5,rows=Math.ceil(n/cols);
-  const padX=W*.05,padY=Math.min(W,H)*.05,gap=Math.max(4*u,W*.012),lh=20*u;
-  const cw=(W-padX*2-gap*(cols-1))/cols;
+  const n=levels.length,padX=W*.05,padY=Math.min(W,H)*.05,gap=Math.max(4*u,W*.012);
+  let cols=W>=H*1.2?10:5,cw=(W-padX*2-gap*(cols-1))/cols;
+  if(cols===10&&cw<26*u){cols=5;cw=(W-padX*2-gap*4)/5;}
+  const rows=Math.ceil(n/cols),fs=Math.max(6,Math.min(12,cw/u/2.1)),lh=Math.round(fs*1.7*u);
   const ch=Math.max(8,Math.min(cw,(H-padY*2-(rows-1)*gap-rows*lh)/rows));
   const tot=rows*(ch+lh)+(rows-1)*gap,oy=(H-tot)/2;
-  font(x,12,u);x.textAlign='center';
+  font(x,fs,u);x.textAlign='center';
   levels.forEach((v,i)=>{
     const px=Math.round(padX+(i%cols)*(cw+gap)),py=Math.round(oy+Math.floor(i/cols)*(ch+gap+lh)),rw=Math.round(cw),rh=Math.round(ch);
     x.fillStyle=col(v);x.fillRect(px,py,rw,rh);
@@ -1190,7 +1192,7 @@ const P=[
   const sz=Math.max(6,Math.floor(Math.min((W-pad*2-gap*(cols-1))/cols,(H-hb-foot-pad*2-rows*lab-gap*(rows-1))/rows)));
   const tw=cols*sz+(cols-1)*gap,th=rows*(sz+lab)+(rows-1)*gap,ox=Math.round((W-tw)/2),oy=Math.round(hb+(H-hb-foot-th)/2);
   const box=(i,on)=>{x.fillStyle=on?'#fff':g(34);x.fillRect(ox+(i%cols)*(sz+gap),oy+Math.floor(i/cols)*(sz+lab+gap),sz,sz);};
-  const key=['f',W,H,u,sh[0],fontGen].join();
+  const key=['f',W,H,u,sh[0],sh[1],fontGen].join();
   if(c._key!==key){
     c._key=key;c._lit=-1;c._hd='';
     x.fillStyle='#000';x.fillRect(0,0,W,H);
@@ -1247,9 +1249,9 @@ const P=[
   x.fillStyle=g(70);x.fillRect(Math.floor(W/2),Math.round(H*.08),1,Math.round(H*.84));x.fillRect(Math.round(W*.08),Math.floor(H/2),Math.round(W*.84),1);
   const s=Math.max(4,Math.round(Math.min(W,H)*.22))&~1,cx=Math.round(W/2-s/2)&~1,cy=Math.round(H/2-s/2)&~1;
   x.fillStyle=x.createPattern(T_SHARP[2][1],'repeat');x.fillRect(cx,cy,s,s);
-  x.textAlign='center';font(x,12,u,600);x.fillStyle=g(200);x.fillText('Double white line at the edge · 1px checkerboard in the centre',W/2,cy+s+Math.round(22*u),W-24*u);
-  font(x,13,u,700);const lw=Math.round(64*u),lx=Math.round(W/2-lw*1.5);
-  GU.forEach(([pc,c],k)=>{x.fillStyle=c;x.fillText(`${pc}% in`,lx+k*lw,cy+s+Math.round(44*u));});
+  x.textAlign='center';font(x,12,u,600);x.fillStyle=g(200);x.fillText('Double white line at the edge · 1px checkerboard in the centre',W/2,cy+s+Math.round(22*u),Math.round(W*.86));
+  font(x,13,u,700);const lw=Math.min(Math.round(64*u),Math.round(W*.86/4)),lx=Math.round(W/2-lw*1.5);
+  GU.forEach(([pc,c],k)=>{x.fillStyle=c;x.fillText(`${pc}% in`,lx+k*lw,cy+s+Math.round(44*u),Math.max(10,lw-4*u));});
  },
  why:'A double white line on the outermost pixels, coloured guide lines 1%, 2%, 3% and 5% in from the edges, and a single-pixel checkerboard in the centre. This shows whether the screen crops the edges of the picture (overscan) or rescales it, which makes everything slightly soft. It mostly affects TVs and HDMI connections.',
  see:['Open it fullscreen. Both white lines are visible as two separate thin lines along all four edges, right up to the bezel.','None of the coloured guides touch the edge of the screen.','The centre checkerboard looks like an even, fine grey texture, with no waves, stripes or moiré.'],

@@ -129,7 +129,6 @@ def behaviour(b):
     pg.wait_for_timeout(1500)
     sel = pg.evaluate("[...document.querySelectorAll('#mspd [aria-pressed=true],#mrow [aria-pressed=true]')].map(b=>b.textContent)")
     check(sel == ["480 px/s", "3"], f"Motion keys + and 3: got {sel}")
-    info = pg.evaluate("document.getElementById('sysbox')?document.getElementById('sysbox').textContent:''")
 
     # frame skipping: a different box lights on each consecutive frame
     pg.keyboard.press("ArrowRight")
@@ -169,10 +168,82 @@ def old_browser(b):
     ctx.close()
 
 
+TEXT_SPY = """window._txt=[];const F=CanvasRenderingContext2D.prototype.fillText;
+CanvasRenderingContext2D.prototype.fillText=function(t,x,y,mw){const w=this.measureText(String(t)).width;
+  window._txt.push({c:this.canvas.id,t:String(t),x,y,w:mw!==undefined?Math.min(w,mw):w,a:this.textAlign,W:this.canvas.width});return F.apply(this,arguments);};"""
+
+
+def layout(b):
+    """Text that must fit: frame-skip footer at 144 Hz, white-window labels and edges caption on a phone,
+    the fullscreen hint at tablet widths, and the text sample rows in phone fullscreen."""
+    # Frame skipping at a simulated 144 Hz: the footer must follow the measured rate
+    ctx = b.new_context(viewport={"width": 1280, "height": 720})
+    pg = ctx.new_page()
+    watch(pg, "144 Hz")
+    pg.add_init_script("""const o=window.requestAnimationFrame.bind(window);let t=1000;
+      window.requestAnimationFrame=cb=>o(()=>{t+=1000/144;cb(t);});""" + TEXT_SPY)
+    pg.goto(PAGE + "#frameskip")
+    pg.wait_for_timeout(800)
+    foot = [e["t"] for e in pg.evaluate("window._txt") if "shutter" in e["t"]]
+    check(foot and "about 18 frames" in foot[-1], f"Frame skipping footer at 144 Hz: {foot[-1:] or 'none drawn'}")
+    ctx.close()
+
+    # phone: 10% white window labels must not overlap; edges caption inside the 5% guide
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3)
+    pg = ctx.new_page()
+    watch(pg, "phone text")
+    pg.add_init_script(TEXT_SPY)
+    pg.goto(PAGE + "#white")
+    pg.wait_for_timeout(200)
+    for i in (2, 3):
+        pg.evaluate("window._txt=[]")
+        pg.click(f"#fields button:nth-child({i})")
+        pg.wait_for_timeout(150)
+        labs = [e for e in pg.evaluate("window._txt") if e["c"] == "pc" and e["t"].isdigit()]
+        rows = {}
+        for e in labs:
+            rows.setdefault(round(e["y"]), []).append((e["x"] - e["w"] / 2, e["x"] + e["w"] / 2))
+        clash = [y for y, r in rows.items() for a, c in zip(sorted(r), sorted(r)[1:]) if a[1] > c[0]]
+        check(len(labs) == 20 and not clash, f"White clipping window {i}: {len(labs)} labels, overlapping rows {clash}")
+    pg.evaluate("window._txt=[]")
+    pg.evaluate("location.hash='edges'")
+    pg.wait_for_timeout(200)
+    for e in pg.evaluate("window._txt"):
+        if e["c"] == "pc":
+            left = e["x"] - e["w"] / 2 if e["a"] == "center" else e["x"]
+            check(left >= e["W"] * .05 and left + e["w"] <= e["W"] * .95, f"Edges text crosses the 5% guide: {e['t']}")
+    ctx.close()
+
+    # fullscreen hint must not run under the Exit button
+    for w in (620, 680, 760, 1024):
+        ctx = b.new_context(viewport={"width": w, "height": 700})
+        pg = ctx.new_page()
+        pg.goto(PAGE + "#motion")
+        pg.click("#go")
+        pg.wait_for_timeout(200)
+        r = pg.evaluate("""(()=>{const k=document.getElementById('hk').getBoundingClientRect(),x=document.getElementById('x').getBoundingClientRect(),
+            h=document.getElementById('hint').getBoundingClientRect();const ke=document.getElementById('hk'),clipped=getComputedStyle(ke).overflow==='hidden'||ke.scrollWidth<=ke.clientWidth+1;
+            return [k.right<=x.left+.5,clipped,x.right<=h.right+.5,h.left>=0,h.right<=innerWidth]})()""")
+        check(all(r), f"fullscreen hint at {w}px: text under Exit button or off screen {r}")
+        ctx.close()
+
+    # text sample rows fit in phone fullscreen, portrait and landscape
+    for w, h in ((390, 844), (844, 390)):
+        ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=3)
+        pg = ctx.new_page()
+        pg.goto(PAGE + "#sharpness")
+        pg.click("#go")
+        pg.wait_for_timeout(200)
+        cut = pg.evaluate("""(()=>{const t=document.querySelector('#fs .txt'),tb=t.getBoundingClientRect();
+            return [...t.querySelectorAll('.l>div')].filter(e=>e.offsetParent&&e.getBoundingClientRect().bottom>tb.bottom+.5).map(e=>e.style.fontSize)})()""")
+        check(not cut, f"text rows cut off in phone fullscreen {w}x{h}: {cut}")
+        ctx.close()
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch()
     steps = [(f"patterns at {s[0]}x", lambda s=s: patterns_at_scale(browser, *s)) for s in SCALES]
-    steps += [("behaviour", lambda: behaviour(browser)), ("touch", lambda: touch(browser)), ("old browser", lambda: old_browser(browser))]
+    steps += [("behaviour", lambda: behaviour(browser)), ("touch", lambda: touch(browser)), ("old browser", lambda: old_browser(browser)), ("text layout", lambda: layout(browser))]
     for name, run in steps:
         try:
             run()

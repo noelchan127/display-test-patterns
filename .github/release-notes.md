@@ -7,6 +7,7 @@
 - On touchscreens, a tap in fullscreen first brings back the controls instead of changing pattern
 - Animated patterns redraw only what changes and pause drawing when scrolled out of view
 - A browser test now runs on every change, and must pass before a release is published
+- Second-review fixes: Frame skipping frame count now updates at 75–160 Hz; White clipping window labels fit on phones; fullscreen hint no longer runs under the Exit button on tablet-width windows; Edges & overscan caption stays inside the guides; phones show the 24px text line in fullscreen
 -->
 ## Display Test Patterns 1.1.0
 
