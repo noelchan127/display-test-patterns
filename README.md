@@ -1,6 +1,6 @@
 # Display Test Patterns
 
-A single-page set of test patterns for tuning any monitor, TV or laptop screen by eye: black level, white clipping, gamma, gradients, white balance, colour and saturation, uniformity and burn-in, and text sharpness. Each pattern comes with notes on what you should see and what to adjust.
+A single-page set of test patterns for tuning any monitor, TV or laptop screen by eye: black level, white clipping (full screen or a 25% / 10% window for OLEDs), gamma, gradients, white balance, colour and saturation, uniformity and burn-in, motion clarity, frame skipping, text sharpness, chroma 4:4:4, and edges and overscan. Each pattern comes with notes on what you should see and what to adjust.
 
 The page is one self-contained HTML file. It never connects to the internet, so it works offline.
 
@@ -12,15 +12,15 @@ The page is one self-contained HTML file. It never connects to the internet, so 
 
 1. Download `display-test-patterns-vX.Y.Z.html` from the latest release.
 2. Double-click it to open it in your browser.
-3. Set browser zoom to 100% (Ctrl+0), pick a pattern and press **F** for fullscreen. Arrow keys switch patterns, and Esc exits.
+3. Set browser zoom to 100% (Ctrl+0), pick a pattern and press **F** for fullscreen. ← → switch patterns, ↑ ↓ step through a pattern's options (Uniformity fields, White clipping window sizes, Motion clarity backgrounds), and **F** or Esc exits. In Motion clarity, **+** and **−** change the speed and **2**–**6** set the number of rows. On a touchscreen, tap to show the controls, then tap again for the next pattern.
 
 The patterns are standard (SDR) content. For HDR, use the Windows HDR Calibration app.
 
 ## Releases
 
-The version number is in `VERSION` and in the page's `app-version` tag; they must match. When `VERSION` changes on `main`, the release workflow checks the page and publishes release `vX.Y.Z` with the versioned file attached. Release notes come from `.github/release-notes.md`. After each push to main, the latest release's page is also published to GitHub Pages.
+The version number appears in five places that must match: `VERSION`, the page's `app-version` tag, the header, the About section and `.github/release-notes.md`. Every push and pull request runs the checks and a browser test (`tests/browser_test.py`) that opens the page in headless Chromium and checks every pattern at several display scalings. When `VERSION` changes on `main`, and both pass, the workflow publishes release `vX.Y.Z` with the versioned file attached. Release notes come from `.github/release-notes.md`. After each push to main, the latest release's page is also published to GitHub Pages.
 
-Dependabot checks monthly for newer versions of the GitHub Actions the workflow uses and opens a pull request when there is one.
+Dependabot checks monthly for newer versions of the GitHub Actions the workflow uses and of Playwright (used by the browser test), and opens a pull request when there is one.
 
 ## Reporting a problem
 

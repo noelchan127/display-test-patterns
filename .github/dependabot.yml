@@ -1,7 +1,12 @@
-# Keeps the pinned GitHub Actions up to date: opens a pull request when a new version is released
+# Keeps the pinned GitHub Actions and the browser test's Playwright version up to date:
+# opens a pull request when a new version is released
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: pip
+    directory: /tests
     schedule:
       interval: monthly

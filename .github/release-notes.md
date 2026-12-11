@@ -1,3 +1,13 @@
+<!-- Changes for the next release (not released yet). When releasing, rewrite this file for the new version. -->
+<!-- Next release:
+- New patterns: Motion clarity (same-speed rows at full, half, quarter... frame rate, with speed, row and background choices and live refresh-rate and dropped-frame readout), Frame skipping (photo test for monitors that drop frames), Chroma 4:4:4, and Edges & overscan
+- White clipping can be shown full screen or as a 25% or 10% window, for OLEDs that dim large bright areas
+- New "What about flicker?" note on checking PWM flicker with a phone's slow-motion video
+- Fixes: preview canvas now lands exactly on screen pixels at 125% and 150% scaling (it was offset by up to half a pixel and cropped by 2px); keyboard focus returns after fullscreen; Space on the fullscreen Exit button exits; screen-reader announcements work in fullscreen; text samples no longer cut off on phones; works on older TV browsers without ResizeObserver
+- On touchscreens, a tap in fullscreen first brings back the controls instead of changing pattern
+- Animated patterns redraw only what changes and pause drawing when scrolled out of view
+- A browser test now runs on every change, and must pass before a release is published
+-->
 ## Display Test Patterns 1.1.0
 
 Download **display-test-patterns-v1.1.0.html** below, save it anywhere on your computer and double-click it to open in your browser. It works fully offline.

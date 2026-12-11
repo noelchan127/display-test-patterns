@@ -13,7 +13,7 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 
 ## Making a change
 1. Edit `display-test-patterns.html`.
-2. Check it the way CI does (`.github/workflows/release.yml`, "check" job): no external `src`/`href`/`url()`/`@import`, no network APIs, and the inline script passes `node --check`. Look at it in a headless browser for visual changes.
+2. Check it the way CI does (`.github/workflows/release.yml`, "check" job): no external `src`/`href`/`url()`/`@import`, no network APIs, and the inline script passes `node --check`. Then run the browser test, which CI also runs ("browser" job) and which must pass before a release: `pip install -r tests/requirements.txt && python -m playwright install chromium && python tests/browser_test.py` (set `DTP_PAGE` to test another copy). Extend it when you add patterns or behaviour, and look at visual changes in a headless browser yourself.
 3. **Don't change the version** for ordinary changes. Note them in `.github/release-notes.md` for the next release.
 4. Push to `main`.
 
@@ -23,6 +23,11 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 - Every push to `main` then puts the **latest release's** page on GitHub Pages, so the website never shows unreleased work.
 - Agent sessions can't push tags or use the releases API; the workflow does both.
 - Check the run succeeded and the release has the file, then tell the owner.
+
+## Page internals worth knowing
+- Animated patterns (`anim:1`: Motion clarity, Frame skipping) run their own requestAnimationFrame loop (`moTick`) that measures the refresh rate and dropped frames. They draw everything once, then redraw only what changed; the canvas carries `_key` to know when a full redraw is needed. `req()` defers to that loop while it runs.
+- Patterns with an option row declare `opts` (array of `[name, r, g, b, ...]`) and keep the chosen index in `o`; read it with `opt()`.
+- Canvases are sized to the inside of their frame's border and aligned to whole screen pixels (`inner`, `align`, `paint`); the browser test checks this at 1x–3x scaling.
 
 ## Gotchas
 - Use `gh api` (REST) rather than GraphQL `gh` commands, which may be blocked in agent sessions.

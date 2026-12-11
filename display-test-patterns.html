@@ -46,6 +46,7 @@ button:focus-visible,a:focus-visible,pre:focus-visible{outline:3px solid #3a8dff
 .btn.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .fields{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .fields button{min-height:40px;font-size:14px;padding:0 12px}
+.mctl{margin-top:8px}.mctl .gl{align-self:center;min-width:56px;font-weight:600;font-size:14px;color:var(--mute)}
 .fields i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-2px;border:1px solid var(--line)}
 .guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:28px}
 .guide h2{font-size:24px;font-weight:800;margin-bottom:6px}
@@ -81,14 +82,14 @@ button:focus-visible,a:focus-visible,pre:focus-visible{outline:3px solid #3a8dff
 #fs canvas{position:absolute;top:0;left:0}
 .txt{position:absolute;top:0;left:0;right:0;bottom:40%;display:grid;grid-template-columns:1fr 1fr;pointer-events:none;overflow:hidden}
 .txt>div{padding:10px 16px;overflow:hidden;white-space:nowrap;font-family:"Segoe UI",system-ui,sans-serif;line-height:1.45}
-.txt>div>div{overflow:hidden}
+.txt>div>div{overflow:hidden;text-overflow:ellipsis}
 .txt .sz{display:inline-block;width:30px;margin-right:6px;font:500 10px ui-monospace,Consolas,monospace;opacity:.55;vertical-align:middle}
 .txt .l{color:#000}.txt .r{color:#fff}
 #fs.cur{cursor:default}
 .hint{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:rgba(20,20,20,.88);color:#eee;padding:10px 12px 10px 18px;border-radius:999px;font:500 14px Archivo,sans-serif;white-space:nowrap;transition:opacity .4s;max-width:calc(100vw - 24px);overflow:hidden}
 .hint.off{opacity:0;pointer-events:none}
 .hint button{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:#eee;color:#111;font:600 14px Archivo,sans-serif;cursor:pointer}
-@media(max-width:700px){.guide,.steps,.abt{grid-template-columns:minmax(0,1fr)}.pv{aspect-ratio:4/3}.txt>div{padding:6px 10px;line-height:1.3}}
+@media(max-width:700px){.guide,.steps,.abt{grid-template-columns:minmax(0,1fr)}.pv{aspect-ratio:4/3}.txt>div{padding:6px 10px;line-height:1.3}.txt>div>div:last-child{display:none}}
 @media(max-width:600px){.hint .k{display:none}}
 </style>
 </head>
@@ -107,11 +108,12 @@ button:focus-visible,a:focus-visible,pre:focus-visible{outline:3px solid #3a8dff
 <div class="chips" id="chips" role="toolbar" aria-label="Test patterns"></div>
 <div class="pv" id="pv" title="Click for fullscreen"><canvas id="pc" role="img" aria-label="Test pattern preview"></canvas><div class="txt" hidden></div></div>
 <div class="fields" id="fields" role="group" aria-label="Uniformity fields" hidden></div>
+<div class="fields mctl" id="mspd" role="group" aria-label="Motion speed" hidden></div>
+<div class="fields mctl" id="mrow" role="group" aria-label="Motion rows" hidden></div>
 <div class="bar2">
 <span class="meta" id="meta">Measuring screen…</span>
 <button type="button" class="btn main" id="go">Fullscreen (F)</button>
 </div>
-<div class="sr" id="live" aria-live="polite"></div>
 <section class="guide" id="guide"></section>
 </div></main>
 
@@ -131,6 +133,11 @@ button:focus-visible,a:focus-visible,pre:focus-visible{outline:3px solid #3a8dff
 <h3>What about HDR?</h3>
 <p>A web page can't reliably send HDR signals, so these patterns can't check HDR tone mapping or peak brightness. On Windows, use the free <b>Windows HDR Calibration</b> app from the Microsoft Store. It sets HDR black level, peak brightness and saturation, and games use the profile it saves. Choose the monitor's HDR mode before you run it, because the right peak value depends on that mode.</p>
 <p>For exact numbers instead of eyeballed ones, you need a hardware colorimeter and calibration software such as DisplayCAL or Calman.</p>
+</div>
+<div class="note">
+<h3>What about flicker?</h3>
+<p>Many OLED screens, and some LCDs, dim by switching the light on and off very quickly (PWM), usually more noticeably at low brightness. Some people get eye strain or headaches from it. A web page can't measure flicker, but your phone can show it: set the screen to the brightness you normally use, open the <b>Uniformity &amp; burn-in</b> pattern at 50% grey in fullscreen, and film the screen in your phone's slow-motion video mode. Dark bands rolling through the picture mean flicker. Repeat at a few brightness levels.</p>
+<p>If it bothers you, use a higher brightness setting, where flicker is often weaker or gone, turn on a "flicker-free" or DC-dimming mode if the monitor has one, and lower brightness with the room lighting instead. Note that some phones add their own banding under certain room lights; compare with a screen you know is flicker-free.</p>
 </div>
 </div></section>
 
@@ -939,6 +946,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </template>
 </div></section>
 
+<div class="sr" id="live" aria-live="polite"></div>
 <div id="fs" role="dialog" aria-modal="true" aria-label="Fullscreen test pattern" tabindex="-1" hidden>
 <canvas id="fc" role="img" aria-label="Fullscreen test pattern"></canvas>
 <div class="txt" hidden></div>
@@ -975,7 +983,84 @@ function grid(x,W,H,u,bg,levels,col,lab){
 }
 
 const FIELDS=[['5% grey',13,13,13],['10% grey',26,26,26],['20% grey',51,51,51],['50% grey',128,128,128],['White',255,255,255],['Red',255,0,0],['Green',0,255,0],['Blue',0,0,255],['Black',0,0,0]];
-let cur=0,field=0;
+const WIN=[['Full screen',255,255,255,1],['25% window',255,255,255,.25],['10% window',255,255,255,.1]];
+const BGS=[['Dark grey',38,38,38],['Black',0,0,0],['Mid grey',128,128,128],['White',255,255,255]];
+let cur=0;
+const opt=()=>{const p=P[cur];return p.opts?p.opts[p.o]:null;};
+
+/* Motion clarity: every row moves at the same speed; row k is redrawn only every 2^k frames,
+   so lower rows show the same motion at half, quarter... of the refresh rate. Frame-locked, with
+   refresh-rate and dropped-frame measurement. */
+const SPEEDS=[120,240,480,960,1920,3840],ROWS=[2,3,4,5,6];
+const RATES=[24,25,30,48,50,60,72,75,85,90,100,110,120,144,155,160,165,170,175,180,200,240,280,300,320,360,390,400,480,500,540,600];
+let fontGen=0,pvVis=true;
+const mo={quiet:0,run:0,last:0,d:[],med:0,drop:0,hz:0,n:0,x:0,at:[],sp:3,rw:2,obj:null,key:''};
+function moReset(){mo.last=0;mo.d=[];mo.drop=0;mo.hz=0;mo.n=0;mo.x=0;mo.at=[];}
+function moHz(){return mo.hz||60;}
+function moTick(ts){
+  mo.run=0;if(!P[cur].anim)return;
+  const dt=mo.last?ts-mo.last:0;mo.last=ts;
+  if(dt>0&&dt<250){
+    if(mo.d.length>=30&&ts>mo.quiet&&dt>mo.med*1.5)mo.drop+=Math.max(1,Math.round(dt/mo.med)-1);
+    mo.d.push(dt);if(mo.d.length>120)mo.d.shift();
+    if(mo.d.length>=10){
+      const a=mo.d.slice().sort((p,q)=>p-q);mo.med=a[a.length>>1];
+      let hz=1000/mo.med;const near=RATES.find(r=>Math.abs(r-hz)/r<.015);if(near)hz=near;
+      mo.hz=near?hz:Math.round(hz*10)/10;
+    }
+  }else if(dt>=250){mo.d=[];}
+  mo.x+=SPEEDS[mo.sp]/moHz();
+  for(let k=0;k<ROWS[ROWS.length-1];k++){if(mo.n%(1<<k)===0)mo.at[k]=mo.x;}
+  mo.n++;
+  if(!fs.hidden||pvVis)drawAll();
+  mo.run=requestAnimationFrame(moTick);
+}
+/* ignore dropped frames for a moment after fullscreen, resize or pattern changes, which always cost a frame or two */
+function moQuiet(){mo.quiet=performance.now()+1000;}
+function moStart(){moQuiet();if(!mo.run){moReset();mo.run=requestAnimationFrame(moTick);}}
+function moObj(w,h){
+  const k=w+'x'+h;if(mo.key===k)return mo.obj;
+  mo.obj=tile(w,h,c=>{
+    const b=Math.max(2,Math.round(h*.05));
+    c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#000';c.fillRect(b,b,w-2*b,h-2*b);
+    const sh=Math.round(h*.26),sy=h-b-sh,bw=Math.max(1,Math.round(h*.035));
+    c.fillStyle='#fff';for(let i=b+bw;i+bw<=w-b-bw;i+=bw*2)c.fillRect(i,sy,bw,sh-bw);
+    c.font=`800 ${Math.round(h*.4)}px Archivo, "Segoe UI", system-ui, sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('Aa 88',w/2,b+(sy-b)/2);
+  });
+  mo.key=k;return mo.obj;
+}
+/* header line of the animated patterns: redrawn only when its text changes */
+function moHead(x,W,u,bgc,ink,extra,hb,right){
+  const c=x.canvas,t=`${mo.hz?`Refresh ${+mo.hz.toFixed(1)} Hz`:'Measuring refresh rate…'}${extra} · dropped frames ${mo.drop}`;
+  if(c._hd===t)return;c._hd=t;
+  x.fillStyle=bgc;x.fillRect(0,0,W,hb);
+  font(x,13,u,700);x.textAlign='left';x.textBaseline='alphabetic';x.fillStyle=ink;x.fillText(t,Math.round(12*u),Math.round(hb*.66));
+  if(right){x.textAlign='right';font(x,12,u);x.fillStyle=right[1];x.fillText(right[0],W-Math.round(12*u),Math.round(hb*.66));}
+}
+/* camera shutter that captures roughly 8–20 frames at the measured refresh rate */
+function moShutter(){
+  const hz=moHz(),S=[8,10,15,20,25,30,40,50,60,80,100,125];
+  const d=S.find(d=>hz/d<=20)||125;return ['1/'+d+' s',Math.round(hz/d)];
+}
+const T_CHROMA=[
+  ['Red / blue, vertical 1px',tile(2,1,c=>{c.fillStyle='#f00';c.fillRect(0,0,1,1);c.fillStyle='#00f';c.fillRect(1,0,1,1);})],
+  ['Red / blue, horizontal 1px',tile(1,2,c=>{c.fillStyle='#f00';c.fillRect(0,0,1,1);c.fillStyle='#00f';c.fillRect(0,1,1,1);})],
+  ['Green / magenta, vertical 1px',tile(2,1,c=>{c.fillStyle='#0f0';c.fillRect(0,0,1,1);c.fillStyle='#f0f';c.fillRect(1,0,1,1);})],
+  ['Green / magenta, horizontal 1px',tile(1,2,c=>{c.fillStyle='#0f0';c.fillRect(0,0,1,1);c.fillStyle='#f0f';c.fillRect(0,1,1,1);})]
+];
+function moCtl(){
+  const sp=document.getElementById('mspd'),rw=document.getElementById('mrow');
+  sp.innerHTML='<span class="gl">Speed</span>'+SPEEDS.map((v,j)=>`<button type="button" aria-pressed="${j===mo.sp}">${v} px/s</button>`).join('');
+  rw.innerHTML='<span class="gl">Rows</span>'+ROWS.map((v,j)=>`<button type="button" aria-pressed="${j===mo.rw}">${v}</button>`).join('');
+  sp.querySelectorAll('button').forEach((b,j)=>b.addEventListener('click',()=>moSet(j,mo.rw)));
+  rw.querySelectorAll('button').forEach((b,j)=>b.addEventListener('click',()=>moSet(mo.sp,j)));
+}
+function moSet(sp,rw){
+  mo.sp=Math.max(0,Math.min(SPEEDS.length-1,sp));mo.rw=Math.max(0,Math.min(ROWS.length-1,rw));
+  document.querySelectorAll('#mspd button').forEach((b,j)=>b.setAttribute('aria-pressed',j===mo.sp));
+  document.querySelectorAll('#mrow button').forEach((b,j)=>b.setAttribute('aria-pressed',j===mo.rw));
+  live.textContent=`${SPEEDS[mo.sp]} pixels per second, ${ROWS[mo.rw]} rows`;req();
+}
 
 const P=[
 {id:'black',name:'Black level',
@@ -983,11 +1068,18 @@ const P=[
  why:'Patches at signal levels 1–20 on pure black (0). This shows whether shadow detail survives or gets crushed into black.',
  see:['Pure black background that looks the same as the screen switched off (on OLED) or as dark as the panel allows (on LCD).','In a dim room, the first patch you can make out is around 2–4. Every patch after it gets a little brighter.'],
  fix:['<b>Patches 1–16 all invisible and 17 suddenly appears:</b> your graphics card and monitor disagree on Full vs Limited RGB range. Set both to Full (or Auto on the monitor).','<b>First 6 or more patches invisible:</b> shadows are being crushed. Raise Brightness or Black level, choose gamma 2.2 instead of 2.4, and turn off any "black stabiliser" or "dark boost" set below its default.','<b>Patch 1 clearly visible and the background looks grey:</b> blacks are lifted. Check Full range on the graphics card and monitor, then lower Brightness or Black level.','<b>Still grey after that:</b> it is probably room light reflecting off the screen, not a setting.']},
-{id:'white',name:'White clipping',
- draw:(x,W,H,u)=>grid(x,W,H,u,'#fff',Array.from({length:20},(_,i)=>235+i),g,g(150)),
- why:'Patches at levels 235–254 on full white (255). This shows whether bright detail such as clouds, snow and skin highlights is kept or lost.',
- see:['You can tell most patches apart from the background, ideally up to 250–253.','The white looks neutral, not blue, green or pink.'],
- fix:['<b>All patches (235–254) merge into white:</b> check that the graphics card sends Full RGB range and the monitor expects Full (or Auto) rather than Limited.','<b>Patches merge into white early:</b> lower Contrast (or Brightness on some OLEDs), and turn off dynamic contrast or vivid modes.','<b>White looks tinted:</b> set colour temperature to 6500K, Normal or D65, or use the sRGB mode.','<b>Patches look fine but the whole screen is dim:</b> that is a brightness choice, not a fault. OLEDs dim large white areas on purpose.']},
+{id:'white',name:'White clipping',opts:WIN,o:0,optName:'White area',optWord:'window size',
+ draw:(x,W,H,u)=>{
+  /* the 25% and 10% windows draw the same patches in a centred box on black, so OLED brightness limiting doesn't dim them */
+  const a=opt()[4],L=Array.from({length:20},(_,i)=>235+i);
+  if(a===1){grid(x,W,H,u,'#fff',L,g,g(150));return;}
+  const k=Math.sqrt(a),w=Math.round(W*k),h=Math.round(H*k),ox=Math.round((W-w)/2),oy=Math.round((H-h)/2);
+  x.fillStyle='#000';x.fillRect(0,0,W,H);
+  x.save();x.beginPath();x.rect(ox,oy,w,h);x.clip();x.translate(ox,oy);grid(x,w,h,u,'#fff',L,g,g(150));x.restore();
+ },
+ why:'Patches at levels 235–254 on white (255). This shows whether bright detail such as clouds, snow and skin highlights is kept or lost. The 25% and 10% window sizes show the same test in a smaller white area on black, which matters on OLEDs: they dim large bright areas (automatic brightness limiting, ABL), so a full white screen is not as bright as highlights in real pictures.',
+ see:['You can tell most patches apart from the background, ideally up to 250–253.','The white looks neutral, not blue, green or pink.','On an OLED, check the 10% window too. It is brighter than full screen, so it is the harder, more realistic test for highlight detail.'],
+ fix:['<b>All patches (235–254) merge into white:</b> check that the graphics card sends Full RGB range and the monitor expects Full (or Auto) rather than Limited.','<b>Patches merge into white early:</b> lower Contrast (or Brightness on some OLEDs), and turn off dynamic contrast or vivid modes.','<b>White looks tinted:</b> set colour temperature to 6500K, Normal or D65, or use the sRGB mode.','<b>Patches look fine but the whole screen is dim:</b> that is a brightness choice, not a fault. OLEDs dim large white areas on purpose; the 10% window shows their full brightness.','<b>Patches show at full screen but merge in the 10% window:</b> highlights clip when the panel is at its brightest. Lower Contrast or peak brightness one step at a time until they separate, or choose a mode without a brightness boost.']},
 {id:'gamma',name:'Gamma',
  draw:(x,W,H,u)=>{
   const gs=[1.8,2.0,2.2,2.4,2.6],lab=Math.round(46*u),cw=W/gs.length,ah=H-lab,sep=Math.round(2*u);
@@ -1056,11 +1148,64 @@ const P=[
  why:'Full-strength colour bars, plus touching steps of red, green and blue from level 205 to 255. This shows over-saturation and colour clipping.',
  see:['Bars are clean and solid, with no smearing or haloes at the edges.','In each red, green and blue row you can see every boundary between neighbouring steps, right up to 255.','Colours look rich but not neon. Wide-gamut monitors show sRGB content oversaturated unless an sRGB mode is used.'],
  fix:['<b>Top steps merge into one block:</b> lower Saturation or Colour, or leave vivid and game modes.','<b>Everything looks neon or sunburnt:</b> use the monitor\'s sRGB mode (or "sRGB clamp" in the graphics driver) for desktop and web. Keep wide gamut for HDR, which handles colour itself.','<b>One colour looks off (green bars yellowish, say):</b> check colour temperature or RGB gain, and make sure no blue-light filter is on.']},
-{id:'uniformity',name:'Uniformity & burn-in',
- draw:(x,W,H)=>{const f=FIELDS[field];x.fillStyle=`rgb(${f[1]},${f[2]},${f[3]})`;x.fillRect(0,0,W,H);},
+{id:'uniformity',name:'Uniformity & burn-in',opts:FIELDS,o:0,optName:'Uniformity fields',optWord:'field',
+ draw:(x,W,H)=>{const f=opt();x.fillStyle=`rgb(${f[1]},${f[2]},${f[3]})`;x.fillRect(0,0,W,H);},
  why:'Plain full-screen fields. Use them fullscreen and step through with the arrow keys or a click. They show uneven brightness, tinted areas, retained images and dead or stuck pixels.',
  see:['The dark greys (5–10%) look even, with no stripes, blotches or brighter corners. Slight unevenness at 5% is common on OLED.','50% grey and white look the same colour from edge to edge.','No ghost of the taskbar, desktop icons or a game HUD, and no dead or stuck pixels on the colour, white or black fields.'],
  fix:['<b>Faint ghost images:</b> run the monitor\'s pixel refresh or panel care routine, then check again. Use a dark theme, auto-hide the taskbar and set a short screen-off timer to protect the panel.','<b>Vertical bands or a tint on one side:</b> mostly panel variation. Note it, and if it is obvious at 20% grey or above, it may be a warranty matter.','<b>White dims a few seconds after it appears:</b> on OLED this is automatic brightness limiting, which protects the panel. It is normal. Don\'t leave a full-white field on for long.']},
+{id:'motion',name:'Motion clarity',anim:1,opts:BGS,o:0,optName:'Motion background',optWord:'background',
+ draw:(x,W,H,u)=>{
+  /* Draws the background, guides and labels once, then each frame only erases and redraws the moving objects
+     (and the header line when its numbers change). */
+  const c=x.canvas,bg=opt(),bgc=`rgb(${bg[1]},${bg[2]},${bg[3]})`,dark=bg[1]<100,ink=dark?g(225):g(20),dim=dark?g(150):g(70);
+  const hz=moHz(),v=SPEEDS[mo.sp],n=ROWS[mo.rw],hb=Math.round(34*u),lh=(H-hb)/n;
+  const lb=Math.round(24*u),oh=Math.max(12,Math.round(Math.min((lh-lb)*.8,110*u))),ow=Math.round(oh*1.7),obj=moObj(ow,oh),span=W+ow;
+  const key=['m',W,H,u,bg[0],v,n,hz,fontGen].join();
+  if(c._key!==key){
+    c._key=key;c._px=[];c._hd='';
+    x.fillStyle=bgc;x.fillRect(0,0,W,H);
+    for(let k=0;k<n;k++){
+      const y=Math.round(hb+k*lh),fps=hz/(1<<k),step=v/fps;
+      x.fillStyle=dark?'rgba(255,255,255,.14)':'rgba(0,0,0,.16)';x.fillRect(0,y,W,Math.max(1,Math.round(u)));
+      font(x,12,u,k?600:800);x.textAlign='left';x.textBaseline='alphabetic';x.fillStyle=k?dim:ink;
+      x.fillText(`${+fps.toFixed(1)} fps${k?'':' (full refresh rate)'} · ${Number.isInteger(step)?step:+step.toFixed(1)} px per step`,Math.round(12*u),Math.round(y+16*u));
+    }
+  }
+  moHead(x,W,u,bgc,ink,` · ${v} px/s`,hb,W>620*u?['Follow an object with your eyes',dim]:null);
+  for(let k=0;k<n;k++){
+    const y=Math.round(hb+k*lh),cy=Math.round(y+lb+(lh-lb-oh)/2),at=mo.at[k]||0,px=Math.round(((at%span)+span)%span)-ow,was=c._px[k];
+    if(was===px)continue;
+    if(was!==undefined){x.fillStyle=bgc;x.fillRect(was,cy,ow,oh);}
+    x.drawImage(obj,px,cy);c._px[k]=px;
+  }
+ },
+ why:'The same test object moving at the same speed in every row. The top row is redrawn on every refresh; each row below is redrawn half as often (for example 240, 120, 60 and 30 fps on a 240 Hz monitor). Comparing the rows shows how much sharper and smoother motion gets at higher frame rates, and shows blur, ghosting (trails) and stutter. It measures your refresh rate and counts dropped frames while it runs. The object\'s content is chosen to show blur: the curves and mixed letter heights of "Aa" and the closely spaced round strokes of "88" smear as blur grows, the fine bars along the bottom merge into grey first, and the white border shows trails on its leading and trailing edges.',
+ see:['Use it fullscreen and follow one moving object with your eyes; don\'t stare at a fixed spot. Choose the speed and number of rows under the preview, or press + and − for speed and 2–6 for rows.','The refresh rate at the top matches your monitor setting (for example 240 Hz), and dropped frames stay at or close to 0 after the first second.','The top row glides smoothly and looks the sharpest. Each row down looks blurrier and, at the bottom, steppy. That difference is what a higher refresh rate buys you.','On an OLED at 240 Hz the text in the top row should still be readable at 960 px/s.','No coloured, bright or dark trail follows the objects on any background.'],
+ fix:['<b>Refresh rate shows 60 Hz, or less than you set:</b> choose the higher rate in Windows (Settings › System › Display › Advanced display) or the graphics driver, use a cable and port that support it (DisplayPort, or HDMI 2.1), and make sure the browser window is on that monitor. Some laptops drop the rate on battery.','<b>Dropped frames keep climbing or the top row stutters:</b> close other heavy tabs and apps, check the browser\'s hardware acceleration is on, and plug in a laptop. A few drops when the page opens or goes fullscreen are normal.','<b>Bright or dark halo trailing the object (mostly LCD):</b> that is overdrive. Too strong gives a bright or inverted halo, too weak a smeary dark trail. Try each Overdrive or Response time setting on the Mid grey background and keep the cleanest.','<b>Dark smear on the Black background:</b> common on VA LCDs, where dark pixels respond slowly. Raising Black level or Brightness slightly can help. OLEDs should not smear.','<b>Two or more sharp copies of the object:</b> a backlight-strobing or black frame insertion mode is running at a different rate from the picture, or frames are being dropped. Turn strobing off, or set the refresh rate it expects.','<b>Top row still looks blurry at high speed on an OLED:</b> that is normal "sample-and-hold" blur, caused by your eyes moving while each frame stays still. OLED pixels switch almost instantly; a higher refresh rate reduces the blur, and black frame insertion, if your monitor has it, reduces it further at some cost in brightness.']},
+{id:'frameskip',name:'Frame skipping',anim:1,
+ draw:(x,W,H,u)=>{
+  /* Draws everything once, then only the box that went dark, the box that lit and the header line. */
+  const c=x.canvas,hb=Math.round(34*u),N=24,cols=W>=H*.9?12:6,rows=N/cols,sh=moShutter();
+  const pad=Math.round(W*.04),gap=Math.max(2,Math.round(Math.min(W,H)*.012)),lab=Math.round(18*u),foot=Math.round(40*u);
+  const sz=Math.max(6,Math.floor(Math.min((W-pad*2-gap*(cols-1))/cols,(H-hb-foot-pad*2-rows*lab-gap*(rows-1))/rows)));
+  const tw=cols*sz+(cols-1)*gap,th=rows*(sz+lab)+(rows-1)*gap,ox=Math.round((W-tw)/2),oy=Math.round(hb+(H-hb-foot-th)/2);
+  const box=(i,on)=>{x.fillStyle=on?'#fff':g(34);x.fillRect(ox+(i%cols)*(sz+gap),oy+Math.floor(i/cols)*(sz+lab+gap),sz,sz);};
+  const key=['f',W,H,u,sh[0],fontGen].join();
+  if(c._key!==key){
+    c._key=key;c._lit=-1;c._hd='';
+    x.fillStyle='#000';x.fillRect(0,0,W,H);
+    font(x,11,u,600);x.textAlign='center';x.textBaseline='alphabetic';
+    for(let i=0;i<N;i++){box(i,false);x.fillStyle=g(130);x.fillText(i+1,ox+(i%cols)*(sz+gap)+sz/2,oy+Math.floor(i/cols)*(sz+lab+gap)+sz+lab*.75);}
+    font(x,12,u);x.fillStyle=g(160);
+    x.fillText(`One box lights per frame. Photograph the screen with a shutter of ${sh[0]} (about ${sh[1]} frames).`,W/2,H-foot*.4,W-24*u);
+  }
+  moHead(x,W,u,'#000',g(225),'',hb);
+  const lit=(mo.n+N-1)%N;
+  if(c._lit!==lit){if(c._lit>=0)box(c._lit,false);box(lit,true);c._lit=lit;}
+ },
+ why:'Lights the next of 24 boxes on every frame the browser draws. Your eyes see a flickering row, but a photo with a slow shutter captures several frames at once, so it shows whether the monitor actually displays every frame it is sent. Some monitors, cables and overclocked refresh rates accept a high refresh rate but quietly drop frames, which the browser can\'t detect.',
+ see:['Open it fullscreen. With a phone\'s Pro or manual camera mode, set the shutter speed shown under the boxes (it adapts to your refresh rate; about 1/15 s at 240 Hz), hold the phone still and take a photo.','The photo shows an unbroken run of lit boxes with similar brightness. The run wraps from box 24 back to box 1; its length depends on the shutter speed.','Dropped frames at the top stay at 0 while you take the photo, so any gap really comes from the monitor.'],
+ fix:['<b>Gaps in the run (a box skipped) or a regular pattern of missing boxes:</b> the monitor is skipping frames. Remove any custom or overclocked refresh rate, try a certified DisplayPort or HDMI 2.1 cable, update the monitor firmware and graphics driver, or use the next lower refresh rate.','<b>Two boxes brighter than the rest:</b> one frame was shown twice, usually because the browser missed a frame. Check the dropped-frame count and close other heavy apps.','<b>All boxes look evenly lit:</b> the shutter is too slow to read; try a faster one so that only part of the row is lit.','<b>Dark bands across the photo:</b> that is the camera\'s rolling shutter or the screen\'s brightness flicker (PWM), not frame skipping. Look only at which boxes are lit.']},
 {id:'sharpness',name:'Text & sharpness',
  draw:(x,W,H,u)=>{
   const half=Math.round(W/2),tH=Math.round(H*.6);x.fillStyle='#fff';x.fillRect(0,0,half,H);x.fillStyle='#000';x.fillRect(half,0,W-half,H);
@@ -1071,7 +1216,44 @@ const P=[
  },
  why:'Text from tiny (9px) to large (24px) in both polarities, plus single-pixel line patterns. This shows over-sharpening, blur and scaling problems.',
  see:['Text is crisp, with no bright or dark outline (halo) around letters.','The line patches look like fine, even stripes or a flat grey texture, without waves or moiré.','Slight coloured fringes on text edges are normal on OLED panels, because their subpixels are arranged differently from LCDs.'],
- fix:['<b>Haloes around text:</b> lower Sharpness until they just disappear. That is usually 0 or the middle value, depending on the brand.','<b>Soft or blurry text:</b> check native resolution and 100% browser zoom, then raise Sharpness one step at a time.','<b>Colour fringes bother you:</b> run Windows ClearType Text Tuner (search "Adjust ClearType text"). Try a larger OS scaling, or a greyscale-smoothing tool such as MacType.']}
+ fix:['<b>Haloes around text:</b> lower Sharpness until they just disappear. That is usually 0 or the middle value, depending on the brand.','<b>Soft or blurry text:</b> check native resolution and 100% browser zoom, then raise Sharpness one step at a time.','<b>Colour fringes bother you:</b> run Windows ClearType Text Tuner (search "Adjust ClearType text"). Try a larger OS scaling, or a greyscale-smoothing tool such as MacType.']},
+{id:'chroma',name:'Chroma 4:4:4',
+ draw:(x,W,H,u)=>{
+  x.fillStyle='#000';x.fillRect(0,0,W,H);
+  const R=[['Red on blue','#f00','#00f'],['Blue on red','#00f','#f00'],['Green on magenta','#0f0','#f0f'],['Magenta on green','#f0f','#0f0'],['Yellow on blue','#ff0','#00f'],['Cyan on red','#0ff','#f00']];
+  const top=Math.round(H*.62),rh=top/R.length;
+  R.forEach(([n,fg,bg],i)=>{const y=Math.round(i*rh),y2=Math.round((i+1)*rh);x.fillStyle=bg;x.fillRect(0,y,W,y2-y);
+    x.fillStyle=fg;font(x,Math.min(16,rh/u*.5),u,500);x.textAlign='left';x.textBaseline='middle';
+    x.fillText(`${n} · The quick brown fox jumps over the lazy dog 0123456789 · The quick brown fox`,Math.round(12*u),Math.round((y+y2)/2));});
+  x.textBaseline='alphabetic';
+  const gap=Math.round(10*u),pw=(W-gap*5)/4,lb=Math.round(26*u),py=top+gap+lb,ph=H-py-gap;
+  font(x,12,u,600);const short=x.measureText(T_CHROMA[3][0]).width>pw-4*u,SH=['R/B vert','R/B horiz','G/M vert','G/M horiz'];
+  T_CHROMA.forEach(([n,t],i)=>{const px=Math.round(gap+i*(pw+gap));x.fillStyle=x.createPattern(t,'repeat');x.fillRect(px,py,Math.round(pw),Math.max(1,ph));x.textAlign='left';x.fillStyle=g(220);x.fillText(short?SH[i]:n,px,py-8*u);});
+ },
+ why:'Coloured text on coloured backgrounds, plus single-pixel stripes of two colours. Over HDMI, and sometimes DisplayPort, the graphics card or TV may send colour at reduced detail (chroma subsampling, called 4:2:2 or 4:2:0) to save bandwidth at high refresh rates or bit depths. Brightness detail stays sharp, so ordinary text looks fine, but coloured edges blur. Full colour detail is called 4:4:4 or RGB.',
+ see:['Use it fullscreen at 100% browser zoom. Every line of text is as sharp as normal black-and-white text, including the thin parts of the letters.','The stripe patches show fine, even lines of two colours (or a fine texture), not a flat purple or grey block.'],
+ fix:['<b>Coloured text is smeared or hard to read, or the vertical stripes look like one flat colour:</b> colour detail is being reduced. In NVIDIA Control Panel (Change resolution) or AMD or Intel settings, choose RGB, or YCbCr 4:4:4, instead of 4:2:2 or 4:2:0.','<b>The 4:4:4 option is missing or reverts:</b> the connection lacks bandwidth for that refresh rate and bit depth. Use DisplayPort or a certified HDMI 2.1 cable, or lower the colour depth (10-bit to 8-bit) or the refresh rate.','<b>Only the horizontal stripes blur:</b> that is 4:2:0, which reduces detail in both directions. The fixes are the same.','<b>On a TV:</b> name the input "PC" or turn on PC or Game mode, which is often needed before the TV shows 4:4:4.']},
+{id:'edges',name:'Edges & overscan',
+ draw:(x,W,H,u)=>{
+  x.fillStyle='#000';x.fillRect(0,0,W,H);
+  const frame=(i,c)=>{x.fillStyle=c;x.fillRect(i,i,W-2*i,1);x.fillRect(i,H-1-i,W-2*i,1);x.fillRect(i,i,1,H-2*i);x.fillRect(W-1-i,i,1,H-2*i);};
+  frame(0,'#fff');frame(2,'#fff');
+  font(x,11,u,600);x.textBaseline='alphabetic';
+  const GU=[[1,'#f44'],[2,'#fb3'],[3,'#4d4'],[5,'#4af']];
+  GU.forEach(([pc,c])=>{
+    const ix=Math.round(W*pc/100),iy=Math.round(H*pc/100);
+    x.fillStyle=c;x.fillRect(ix,iy,W-2*ix,1);x.fillRect(ix,H-1-iy,W-2*ix,1);x.fillRect(ix,iy,1,H-2*iy);x.fillRect(W-1-ix,iy,1,H-2*iy);
+  });
+  x.fillStyle=g(70);x.fillRect(Math.floor(W/2),Math.round(H*.08),1,Math.round(H*.84));x.fillRect(Math.round(W*.08),Math.floor(H/2),Math.round(W*.84),1);
+  const s=Math.max(4,Math.round(Math.min(W,H)*.22))&~1,cx=Math.round(W/2-s/2)&~1,cy=Math.round(H/2-s/2)&~1;
+  x.fillStyle=x.createPattern(T_SHARP[2][1],'repeat');x.fillRect(cx,cy,s,s);
+  x.textAlign='center';font(x,12,u,600);x.fillStyle=g(200);x.fillText('Double white line at the edge · 1px checkerboard in the centre',W/2,cy+s+Math.round(22*u),W-24*u);
+  font(x,13,u,700);const lw=Math.round(64*u),lx=Math.round(W/2-lw*1.5);
+  GU.forEach(([pc,c],k)=>{x.fillStyle=c;x.fillText(`${pc}% in`,lx+k*lw,cy+s+Math.round(44*u));});
+ },
+ why:'A double white line on the outermost pixels, coloured guide lines 1%, 2%, 3% and 5% in from the edges, and a single-pixel checkerboard in the centre. This shows whether the screen crops the edges of the picture (overscan) or rescales it, which makes everything slightly soft. It mostly affects TVs and HDMI connections.',
+ see:['Open it fullscreen. Both white lines are visible as two separate thin lines along all four edges, right up to the bezel.','None of the coloured guides touch the edge of the screen.','The centre checkerboard looks like an even, fine grey texture, with no waves, stripes or moiré.'],
+ fix:['<b>The white lines are missing on some sides, or a coloured guide is at the edge:</b> the screen is cropping the picture. On a TV, set the picture size to "Just Scan", "Screen Fit", "Full Pixel" or "Original" (the name varies by brand) and turn on PC or Game mode.','<b>Black borders around the picture, or the lines are blurred into one grey line:</b> the picture is being scaled. Use the screen\'s native resolution, set overscan/underscan to 0% in AMD Adrenalin (HDMI Scaling) or NVIDIA Control Panel (Adjust desktop size), and turn off scaling in the monitor menu.','<b>Checkerboard shows waves or stripes:</b> also a sign of scaling. Check browser zoom is 100% (Ctrl+0) and the screen is at native resolution.']}
 ];
 
 const VER=(document.querySelector('meta[name=app-version]')||{}).content||'dev';
@@ -1091,7 +1273,7 @@ document.querySelectorAll('[data-ver]').forEach(e=>e.textContent=(e.tagName==='S
 function sysInfo(){
   const d=window.devicePixelRatio||1,mq=q=>{try{return matchMedia(q).matches}catch(e){return false}};
   const gamut=mq('(color-gamut: rec2020)')?'rec2020':mq('(color-gamut: p3)')?'P3':mq('(color-gamut: srgb)')?'sRGB':'unknown';
-  const pat=P[cur].name+(P[cur].id==='uniformity'?` (${FIELDS[field][0]})`:'');
+  const pat=P[cur].name+(opt()?` (${opt()[0]})`:'')+(P[cur].id==='motion'?`, ${SPEEDS[mo.sp]} px/s, ${ROWS[mo.rw]} rows`+(mo.hz?`, measured ${+mo.hz.toFixed(1)} Hz, ${mo.drop} dropped frames`:''):P[cur].anim&&mo.hz?`, measured ${+mo.hz.toFixed(1)} Hz, ${mo.drop} dropped frames`:'');
   return ['Display Test Patterns '+VER,'Browser: '+navigator.userAgent,'Screen: '+Math.round(screen.width*d)+'×'+Math.round(screen.height*d)+' pixels (CSS '+screen.width+'×'+screen.height+'), colour depth '+screen.colorDepth+'-bit',
     'Pixel ratio: '+(+d.toFixed(3))+' (OS scaling '+Math.round(d*100)+'% at 100% browser zoom)','Window: '+innerWidth+'×'+innerHeight+' CSS pixels',
     'Colour gamut reported: '+gamut,'HDR reported: '+(mq('(dynamic-range: high)')?'yes':'no'),'Pattern open: '+pat].join('\n');
@@ -1127,22 +1309,26 @@ function sysInfo(){
 
 const pv=document.getElementById('pv'),pc=document.getElementById('pc'),meta=document.getElementById('meta'),chips=document.getElementById('chips'),fields=document.getElementById('fields'),guide=document.getElementById('guide'),live=document.getElementById('live');
 const fs=document.getElementById('fs'),fc=document.getElementById('fc'),hint=document.getElementById('hint'),hn=document.getElementById('hn'),hk=document.getElementById('hk'),xb=document.getElementById('x');
-const bgEls=Array.from(document.body.children).filter(el=>el!==fs&&el.tagName!=='SCRIPT');
+const bgEls=Array.from(document.body.children).filter(el=>el!==fs&&el.id!=='live'&&el.tagName!=='SCRIPT');
 
 const TXT=[9,10,11,12,14,16,20,24].map(p=>`<div style="font-size:${p}px"><span class="sz">${p}px</span>The quick brown fox jumps over the lazy dog 0123456789</div>`).join('');
 document.querySelectorAll('.txt').forEach(t=>t.innerHTML=`<div class="l">${TXT}</div><div class="r">${TXT}</div>`);
 /* keep the canvas on whole screen pixels so 1px patterns are never resampled */
-function align(c,box){
-  const d=window.devicePixelRatio||1,r=box.getBoundingClientRect();
-  c.style.left=(Math.round(r.left*d)-r.left*d)/d+'px';
-  c.style.top=(Math.round(r.top*d)-r.top*d)/d+'px';
+function css(c,k,v){if(c['_'+k]!==v){c['_'+k]=v;c.style[k]=v;}}
+/* the canvas sits inside the frame's border, so measure the inner area, not the outer box */
+function inner(box){const r=box.getBoundingClientRect(),cs=getComputedStyle(box),l=parseFloat(cs.borderLeftWidth)||0,t=parseFloat(cs.borderTopWidth)||0;return {left:r.left+l,top:r.top+t,width:r.width-2*l,height:r.height-2*t};}
+function align(c,box,r){
+  const d=window.devicePixelRatio||1;r=r||inner(box);
+  css(c,'left',(Math.round(r.left*d)-r.left*d)/d+'px');
+  css(c,'top',(Math.round(r.top*d)-r.top*d)/d+'px');
 }
 function paint(c,box){
-  const d=window.devicePixelRatio||1,r=box.getBoundingClientRect();
+  const d=window.devicePixelRatio||1,r=inner(box);
   const W=Math.max(1,Math.round(r.width*d)),H=Math.max(1,Math.round(r.height*d));
-  if(c.width!==W||c.height!==H){c.width=W;c.height=H;}
-  c.style.width=W/d+'px';c.style.height=H/d+'px';align(c,box);
-  const x=c.getContext('2d',{alpha:false});x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=false;
+  if(c.width!==W||c.height!==H){c.width=W;c.height=H;c._key='';}
+  css(c,'width',W/d+'px');css(c,'height',H/d+'px');align(c,box,r);
+  if(!P[cur].anim)c._key='';
+  const x=c._x||(c._x=c.getContext('2d',{alpha:false}));x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=false;
   P[cur].draw(x,W,H,d);return [W,H,d];
 }
 let raf=0;
@@ -1150,23 +1336,33 @@ function drawAll(){
   raf=0;
   if(!fs.hidden){paint(fc,fs);return;}
   const [W,H,d]=paint(pc,pv);
-  meta.textContent=`Preview ${W}×${H} screen pixels · pixel ratio ${+d.toFixed(2)} · screen ${Math.round(screen.width*d)}×${Math.round(screen.height*d)} · judge gamma and sharpness in fullscreen`;
+  const mt=`Preview ${W}×${H} screen pixels · pixel ratio ${+d.toFixed(2)} · screen ${Math.round(screen.width*d)}×${Math.round(screen.height*d)} · judge ${P[cur].anim?'motion':'gamma and sharpness'} in fullscreen`;
+  if(meta.textContent!==mt)meta.textContent=mt;
 }
-function req(){if(!raf)raf=requestAnimationFrame(drawAll);}
+/* while an animated pattern runs, its own loop draws every frame */
+function req(){if(P[cur].anim&&mo.run){moQuiet();return;}if(!raf)raf=requestAnimationFrame(drawAll);}
 function setPattern(i,keepHash,announce){
   cur=(i+P.length)%P.length;const p=P[cur];
   chips.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===cur));
-  fields.hidden=p.id!=='uniformity';
+  {const b=chips.children[cur],cr=chips.getBoundingClientRect(),br=b.getBoundingClientRect();if(br.left<cr.left||br.right>cr.right)chips.scrollLeft+=br.left-cr.left-(cr.width-br.width)/2;}
+  fields.hidden=!p.opts;
+  if(p.opts){
+    fields.setAttribute('aria-label',p.optName);
+    fields.innerHTML=p.opts.map((f,j)=>`<button type="button" aria-pressed="${j===p.o}"><i style="background:rgb(${f[1]},${f[2]},${f[3]})"></i>${f[0]}</button>`).join('');
+    fields.querySelectorAll('button').forEach((b,j)=>b.addEventListener('click',()=>setField(j)));
+  }
+  document.getElementById('mspd').hidden=document.getElementById('mrow').hidden=p.id!=='motion';
+  if(p.anim)moStart();
   document.querySelectorAll('.txt').forEach(t=>t.hidden=p.id!=='sharpness');
   guide.innerHTML=`<p class="why">${p.why}</p><div><h2>What you should see</h2><ul>${p.see.map(s=>`<li>${s}</li>`).join('')}</ul></div><div><h2>If it doesn't look right</h2><ul>${p.fix.map(s=>`<li>${s}</li>`).join('')}</ul></div>`;
   if(!keepHash&&location.hash.slice(1)!==p.id){try{history.replaceState(null,'','#'+p.id);}catch(e){location.replace('#'+p.id);}}
   req();label(announce);
 }
-function setField(i){field=(i+FIELDS.length)%FIELDS.length;fields.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===field));req();label(true);}
+function setField(i){const p=P[cur];if(!p.opts)return;p.o=(i+p.opts.length)%p.opts.length;fields.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===p.o));req();label(true);}
 function label(announce){
-  const u=P[cur].id==='uniformity',txt=P[cur].name+(u?` · ${FIELDS[field][0]}`:'');
+  const u=!!P[cur].opts,txt=P[cur].name+(u?` · ${opt()[0]}`:'');
   hn.textContent=txt;
-  hk.textContent=u?'← → pattern · ↑ ↓ or click next field · Esc exit':'← → or click next pattern · Esc exit';
+  hk.textContent=P[cur].id==='motion'?'← → pattern · ↑ ↓ or click background · + − speed · 2–6 rows · Esc exit':u?`← → pattern · ↑ ↓ or click next ${P[cur].optWord} · Esc exit`:'← → or click next pattern · Esc exit';
   pc.setAttribute('aria-label',`${txt} preview`);
   fc.setAttribute('aria-label',`${txt} fullscreen`);
   if(announce)live.textContent=txt;
@@ -1174,8 +1370,7 @@ function label(announce){
 
 chips.innerHTML=P.map(p=>`<button type="button" id="p-${p.id}" aria-pressed="false">${p.name}</button>`).join('');
 chips.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>setPattern(i,false,true)));
-fields.innerHTML=FIELDS.map(f=>`<button type="button" aria-pressed="false"><i style="background:rgb(${f[1]},${f[2]},${f[3]})"></i>${f[0]}</button>`).join('');
-fields.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>setField(i)));
+moCtl();
 
 let ht=0,lastFocus=null;
 function showHint(){hint.classList.remove('off');fs.classList.add('cur');clearTimeout(ht);ht=setTimeout(()=>{hint.classList.add('off');fs.classList.remove('cur');},2500);}
@@ -1186,7 +1381,7 @@ function openFs(){
   fs.hidden=false;document.body.style.overflow='hidden';
   try{const r=fs.requestFullscreen&&fs.requestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}
   fs.focus({preventScroll:true});
-  drawAll();label();showHint();
+  mo.drop=0;moQuiet();drawAll();label();showHint();
 }
 function closeFs(){
   if(fs.hidden)return;
@@ -1194,28 +1389,39 @@ function closeFs(){
   if(document.fullscreenElement){try{const r=document.exitFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
   fs.hidden=true;document.body.style.overflow='';
   bgEls.forEach(el=>{el.inert=false;});
-  if(lastFocus&&lastFocus.focus){try{lastFocus.focus({preventScroll:true});}catch(e){}}
-  lastFocus=null;req();
+  const tgt=lastFocus&&lastFocus.focus&&lastFocus.isConnected&&!lastFocus.closest('[hidden]')?lastFocus:document.getElementById('go');
+  const back=()=>{try{tgt.focus({preventScroll:true});}catch(e){}};
+  back();if(document.fullscreenElement)document.addEventListener('fullscreenchange',back,{once:true});
+  lastFocus=null;mo.drop=0;moQuiet();req();
 }
-function next(){if(P[cur].id==='uniformity')setField(field+1);else setPattern(cur+1,false,true);showHint();}
+function next(){if(P[cur].opts)setField(P[cur].o+1);else setPattern(cur+1,false,true);showHint();}
 document.getElementById('go').addEventListener('click',openFs);
 pv.addEventListener('click',openFs);
 hint.addEventListener('click',e=>e.stopPropagation());
 xb.addEventListener('click',e=>{e.stopPropagation();closeFs();});
-fs.addEventListener('click',next);
+let tapHidden=false;
+fs.addEventListener('pointerdown',e=>{tapHidden=e.pointerType!=='mouse'&&hint.classList.contains('off');});
+fs.addEventListener('click',()=>{if(tapHidden){tapHidden=false;showHint();return;}next();});
 fs.addEventListener('mousemove',showHint);
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&!fs.hidden)closeFs();});
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.key;
+  if(!fs.hidden&&(k===' '||k==='Enter')&&e.target&&e.target.closest&&e.target.closest('#fs button'))return;
+  if(P[cur].id==='motion'&&!(e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable],pre'))){
+    const ri=ROWS.indexOf(+k);
+    if(k==='+'||k==='='){e.preventDefault();moSet(mo.sp+1,mo.rw);if(!fs.hidden)showHint();return;}
+    if(k==='-'||k==='_'){e.preventDefault();moSet(mo.sp-1,mo.rw);if(!fs.hidden)showHint();return;}
+    if(ri>=0){e.preventDefault();moSet(mo.sp,ri);if(!fs.hidden)showHint();return;}
+  }
   if(fs.hidden){
     const t=e.target;
     if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
     if(k==='f'||k==='F'){e.preventDefault();openFs();}
     else if(k==='ArrowRight'||k==='ArrowLeft'){
       if(fields.contains(t)){
-        e.preventDefault();setField(field+(k==='ArrowRight'?1:-1));
-        const fb=fields.querySelectorAll('button')[field];fb.focus();fb.scrollIntoView({block:'nearest',inline:'nearest'});
+        e.preventDefault();setField(P[cur].o+(k==='ArrowRight'?1:-1));
+        const fb=fields.querySelectorAll('button')[P[cur].o];fb.focus();fb.scrollIntoView({block:'nearest',inline:'nearest'});
       }else if(t===document.body||chips.contains(t)||t===pv||t.id==='go'){
         e.preventDefault();setPattern(cur+(k==='ArrowRight'?1:-1),false,true);
         const b=chips.querySelectorAll('button')[cur];b.focus();b.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -1227,21 +1433,20 @@ document.addEventListener('keydown',e=>{
   else if(k==='Tab'){e.preventDefault();xb.focus();showHint();}
   else if(k==='ArrowRight'){e.preventDefault();setPattern(cur+1,false,true);showHint();}
   else if(k==='ArrowLeft'){e.preventDefault();setPattern(cur-1,false,true);showHint();}
-  else if(k==='ArrowDown'||k===' '){e.preventDefault();P[cur].id==='uniformity'?setField(field+1):setPattern(cur+1,false,true);showHint();}
-  else if(k==='ArrowUp'){e.preventDefault();P[cur].id==='uniformity'?setField(field-1):setPattern(cur-1,false,true);showHint();}
+  else if(k==='ArrowDown'||k===' '){e.preventDefault();P[cur].opts?setField(P[cur].o+1):setPattern(cur+1,false,true);showHint();}
+  else if(k==='ArrowUp'){e.preventDefault();P[cur].opts?setField(P[cur].o-1):setPattern(cur-1,false,true);showHint();}
 });
 
-const ro=new ResizeObserver(req);ro.observe(pv);
-const rf=new ResizeObserver(()=>{if(!fs.hidden)req();});rf.observe(fs);
+if(window.ResizeObserver){new ResizeObserver(req).observe(pv);new ResizeObserver(()=>{if(!fs.hidden)req();}).observe(fs);}
+try{new IntersectionObserver(e=>{pvVis=e[e.length-1].isIntersecting;}).observe(pv);}catch(e){}
 window.addEventListener('resize',req,{passive:true});
 let sraf=0;window.addEventListener('scroll',()=>{if(!sraf)sraf=requestAnimationFrame(()=>{sraf=0;if(fs.hidden)align(pc,pv);});},{passive:true});
-function watchDpr(){try{const m=matchMedia(`(resolution: ${window.devicePixelRatio||1}dppx)`);m.addEventListener('change',()=>{req();watchDpr();},{once:true});}catch(e){}}
+function watchDpr(){try{const m=matchMedia(`(resolution: ${window.devicePixelRatio||1}dppx)`);m.addEventListener('change',()=>{mo.d=[];mo.drop=0;req();watchDpr();},{once:true});}catch(e){}}
 watchDpr();
 function fromHash(){const i=P.findIndex(p=>p.id===location.hash.slice(1));if(i>=0&&i!==cur)setPattern(i,true,true);}
 window.addEventListener('hashchange',fromHash);
-fields.querySelectorAll('button')[0].setAttribute('aria-pressed','true');
 {const i=P.findIndex(p=>p.id===location.hash.slice(1));setPattern(i<0?0:i,true,false);}
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(req);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{mo.key='';fontGen++;req();});
 }
 </script>
 </body>
