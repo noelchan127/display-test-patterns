@@ -1,6 +1,6 @@
 # Display Test Patterns
 
-A single-page set of test patterns for tuning any monitor, TV or laptop screen by eye: black level, white clipping (full screen or a 25% / 10% window for OLEDs), gamma, gradients, white balance, colour and saturation, uniformity and burn-in, motion clarity, frame skipping, text sharpness, chroma 4:4:4, and edges and overscan. Each pattern comes with notes on what you should see and what to adjust.
+A single-page set of test patterns for tuning any monitor, TV or laptop screen by eye: black level, white clipping (full screen or a 25% / 10% window for OLEDs), gamma, gradients, white balance, colour and saturation, uniformity and burn-in, motion clarity, frame skipping, text sharpness, chroma 4:4:4, and edges and overscan. Each pattern comes with notes on what you should see and what to adjust, and the motion tests measure your actual refresh rate and dropped frames.
 
 The page is one self-contained HTML file. It never connects to the internet, so it works offline.
 
