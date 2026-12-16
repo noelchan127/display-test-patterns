@@ -30,5 +30,10 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 - Patterns with an option row declare `opts` (array of `[name, r, g, b, ...]`) and keep the chosen index in `o`; read it with `opt()`.
 - Canvases are sized to the inside of their frame's border and aligned to whole screen pixels (`inner`, `align`, `paint`); the browser test checks this at 1x–3x scaling.
 
+## Supporting older and unusual devices
+- Older TV browsers and iOS before 14.5 lack some CSS: put a plain fallback value before any `clamp()`/`min()`/`max()` declaration; flexbox `gap` has a margin fallback under the `.nogap` class (set by a feature test at the top of the script); `#fs` uses top/right/bottom/left, not `inset`; the preview has a height fallback where `aspect-ratio` is missing. Fullscreen falls back to the `webkit`-prefixed API, or to the page's own full-window view.
+- Windows High Contrast (`forced-colors`) needs the selected-button and swatch rules kept.
+- The browser test's `devices` step checks every pattern on a folded Galaxy Fold, phone landscape, iPad, Nest Hub, 175% laptop, portrait monitor, super ultrawide and a 4K TV browser. Add a device there if you find one that breaks.
+
 ## Gotchas
 - Use `gh api` (REST) rather than GraphQL `gh` commands, which may be blocked in agent sessions.

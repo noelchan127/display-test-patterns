@@ -22,14 +22,14 @@
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}
+.band{padding:36px 5vw;padding:clamp(24px,3.5vw,48px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 h1,h2,h3{font-stretch:112%;letter-spacing:-.02em;line-height:1.05;margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .bars{display:flex;height:10px}.bars i{flex:1}
 .hd{display:flex;gap:12px 16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
-header h1{font-size:clamp(32px,4.4vw,50px);font-weight:800;text-wrap:balance}
+header h1{font-size:42px;font-size:clamp(32px,4.4vw,50px);font-weight:800;text-wrap:balance}
 header .ver{font-size:15px;font-weight:600;letter-spacing:0;color:var(--mute);margin-left:12px;white-space:nowrap;vertical-align:middle}
 header p{margin:10px 0 0;color:var(--mute);max-width:66ch}
 .theme-btn{min-height:38px;padding:0 14px;font-size:14px;margin-top:4px}
@@ -55,7 +55,7 @@ button:focus-visible,a:focus-visible,pre:focus-visible{outline:3px solid #3a8dff
 .guide ul{margin:0;padding-left:20px}.guide li{margin:0 0 8px}
 
 .prep{background:var(--panel);border-top:1px solid var(--line)}
-.prep h2{font-size:clamp(26px,3vw,34px);font-weight:800;margin-bottom:18px}
+.prep h2{font-size:30px;font-size:clamp(26px,3vw,34px);font-weight:800;margin-bottom:18px}
 .steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 40px;margin:0;padding-left:22px}
 .steps li{margin-bottom:12px}
 .steps b{display:block}
@@ -64,7 +64,7 @@ button:focus-visible,a:focus-visible,pre:focus-visible{outline:3px solid #3a8dff
 .note p{margin:0 0 8px}
 
 .about{border-top:1px solid var(--line)}
-.about h2{font-size:clamp(26px,3vw,34px);font-weight:800;margin-bottom:14px}
+.about h2{font-size:30px;font-size:clamp(26px,3vw,34px);font-weight:800;margin-bottom:14px}
 .abt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 48px}
 .abt p{margin:0 0 8px}
 .abt .name{font-size:20px;font-weight:700;margin:0}
@@ -94,6 +94,10 @@ button:focus-visible,a:focus-visible,pre:focus-visible{outline:3px solid #3a8dff
 @media(max-width:600px){.hint .k{display:none}}
 @media(max-height:450px){.txt>div{padding:6px 10px;line-height:1.3}#pv .txt>div>div:last-child{display:none}}
 /* browsers without aspect-ratio (older TVs): give the preview its height with padding */
+/* Windows High Contrast: keep the selected button and the colour swatches visible */
+@media(forced-colors:active){.chips button[aria-pressed=true],.fields button[aria-pressed=true],.lic .btn[aria-expanded=true]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}.fields i{forced-color-adjust:none}}
+/* browsers without flexbox gap (detected in the script): space items with margins */
+.nogap .chips>*,.nogap .fields>*,.nogap .lic .row>*{margin:0 8px 8px 0}.nogap .hd>*,.nogap .bar2>*{margin:0 16px 10px 0}.nogap .hint>*+*{margin-left:14px}
 @supports not (aspect-ratio:1/1){.pv{height:50vw}@media(max-width:700px){.pv{height:67vw}}}
 </style>
 </head>
@@ -962,6 +966,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 <script>
 {
+/* flexbox gap missing in older Safari and TV browsers: add a class so the CSS uses margins instead */
+{const d=document.createElement('div');d.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden';d.innerHTML='<i></i><i></i>';document.body.appendChild(d);if(d.scrollHeight!==1)document.documentElement.className+=' nogap';d.remove();}
 const g=v=>`rgb(${v},${v},${v})`;
 const font=(x,px,u,w)=>{x.font=`${w||500} ${Math.round(px*u)}px Archivo, "Segoe UI", system-ui, sans-serif`;};
 const tile=(w,h,paint)=>{const t=document.createElement('canvas');t.width=w;t.height=h;paint(t.getContext('2d'));return t;};
@@ -1131,7 +1137,7 @@ const P=[
   const top=Math.round(H*.38),n=10,bw=W/n;
   for(let i=0;i<n;i++){const a=Math.round(i*bw),b=Math.round((i+1)*bw);x.fillStyle=g(Math.round(255*(i+1)/n));x.fillRect(a,0,b-a,top);}
   font(x,bw<38*u?10:12,u,600);x.textAlign='center';
-  for(let i=0;i<n;i++){x.fillStyle=i<5?g(210):g(30);x.fillText((i+1)*10+'%',i*bw+bw/2,top-10*u);}
+  for(let i=0;i<n;i++){x.fillStyle=i<5?g(210):g(30);x.fillText((i+1)*10+'%',i*bw+bw/2,top-10*u,bw-2*u);}
   const L=[[64,'25% grey'],[128,'50% grey'],[204,'80% grey']],gap=Math.round(4*u);
   const areaY=top+Math.round(40*u),areaH=H-areaY-Math.round(26*u),gw=W/3;
   const cell=Math.max(6,Math.floor(Math.min((gw-44*u-gap*2)/3,(areaH-gap*2)/3)));

@@ -165,6 +165,63 @@ def idle(b):
     ctx.close()
 
 
+DEVICES = [  # name, CSS width, height, pixel ratio, touch: odd shapes and sizes the 1x-3x sweep above doesn't cover
+    ("folded Galaxy Fold", 280, 653, 3, True), ("phone landscape", 852, 393, 3, True), ("iPad mini", 744, 1133, 2, True),
+    ("Nest Hub", 1024, 600, 1, True), ("laptop 175%", 1463, 823, 1.75, False), ("portrait monitor", 1080, 1920, 1, False),
+    ("super ultrawide", 5120, 1440, 1, False), ("4K TV browser", 960, 540, 4, False)]
+
+
+def devices(b):
+    """Every pattern on each device: no sideways page scroll, canvas text inside the canvas (the Chroma sample sentences
+    are meant to run off the edge), fullscreen fills the screen and its controls stay on screen."""
+    for name, w, h, d, t in DEVICES:
+        ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=d, has_touch=t, is_mobile=t and w < 1100)
+        pg = ctx.new_page()
+        watch(pg, name)
+        pg.add_init_script(TEXT_SPY)
+        pg.goto(PAGE)
+        pg.wait_for_timeout(250)
+        check(not pg.evaluate("document.documentElement.scrollWidth>innerWidth+1"), f"{name}: page scrolls sideways")
+        check("nogap" not in pg.evaluate("document.documentElement.className"), f"{name}: flexbox-gap fallback switched on in a modern browser")
+        ids = pg.evaluate("[...document.querySelectorAll('#chips button')].map(b=>b.id.slice(2))")
+
+        def text_inside(where, cid):
+            for e in pg.evaluate("window._txt"):
+                if e["c"] != cid or (e["t"].count(" · ") and "quick brown fox" in e["t"]):
+                    continue
+                x = e["x"] + e.get("tx", 0)
+                left = x if e["a"] == "left" else x - e["w"] if e["a"] == "right" else x - e["w"] / 2
+                check(left >= -0.5 and left + e["w"] <= e["W"] + 0.5, f"{name} {where}: text off the canvas: {e['t'][:40]}")
+        for pid in ids:
+            pg.evaluate("window._txt=[]")
+            pg.evaluate(f"location.hash='{pid}'")
+            pg.wait_for_timeout(350 if pid in ("motion", "frameskip") else 100)
+            text_inside(f"preview {pid}", "pc")
+        pg.evaluate("location.hash='black'")
+        pg.click("#go")
+        pg.wait_for_timeout(200)
+        for pid in ids:
+            pg.evaluate("window._txt=[]")
+            pg.evaluate(f"location.hash='{pid}'")
+            pg.wait_for_timeout(400 if pid in ("motion", "frameskip") else 100)
+            c = pg.evaluate("[document.getElementById('fc').width,document.getElementById('fc').height]")
+            check(abs(c[0] - round(w * d)) <= 1 and abs(c[1] - round(h * d)) <= 1, f"{name} {pid}: fullscreen canvas {c} doesn't fill the screen")
+            text_inside(f"fullscreen {pid}", "fc")
+            check(pg.evaluate("(()=>{const r=document.getElementById('hint').getBoundingClientRect();return r.left>=-.5&&r.right<=innerWidth+.5&&r.bottom<=innerHeight})()"),
+                  f"{name} {pid}: fullscreen controls off screen")
+        pg.keyboard.press("Escape")
+        ctx.close()
+
+    # Windows High Contrast: the selected pattern must still look different from the others
+    ctx = b.new_context(viewport={"width": 1280, "height": 800}, forced_colors="active")
+    pg = ctx.new_page()
+    pg.goto(PAGE + "#gamma")
+    pg.wait_for_timeout(150)
+    bg = pg.evaluate("[...document.querySelectorAll('#chips button')].slice(1,3).map(b=>getComputedStyle(b).backgroundColor)")
+    check(bg[0] != bg[1], f"High Contrast mode: selected pattern looks the same as the others {bg}")
+    ctx.close()
+
+
 def touch(b):
     ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, device_scale_factor=3)
     pg = ctx.new_page()
@@ -340,7 +397,7 @@ def layout(b):
 with sync_playwright() as p:
     browser = p.chromium.launch()
     steps = [(f"patterns at {s[0]}x", lambda s=s: patterns_at_scale(browser, *s)) for s in SCALES]
-    steps += [("behaviour", lambda: behaviour(browser)), ("touch", lambda: touch(browser)), ("idle", lambda: idle(browser)), ("old browser", lambda: old_browser(browser)), ("text layout", lambda: layout(browser))]
+    steps += [("behaviour", lambda: behaviour(browser)), ("touch", lambda: touch(browser)), ("idle", lambda: idle(browser)), ("devices", lambda: devices(browser)), ("old browser", lambda: old_browser(browser)), ("text layout", lambda: layout(browser))]
     for name, run in steps:
         try:
             run()
