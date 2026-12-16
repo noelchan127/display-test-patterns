@@ -1,6 +1,6 @@
 # Third-party notices
 
-Display Test Patterns is licensed under the GNU General Public License, version 3 or (at your option) any later version (see [LICENSE](LICENSE)). It includes the following component, which keeps its own licence. It is compatible with GPL-3.0.
+Nitpixel is licensed under the GNU General Public License, version 3 or (at your option) any later version (see [LICENSE](LICENSE)). It includes the following component, which keeps its own licence. It is compatible with GPL-3.0.
 
 ### Archivo font (variable, Latin subset)
 

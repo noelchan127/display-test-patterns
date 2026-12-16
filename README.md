@@ -1,20 +1,24 @@
-# Display Test Patterns
+# Nitpixel
 
-A single-page set of test patterns for tuning any monitor, TV or laptop screen by eye: black level, white clipping (full screen or a 25% / 10% window for OLEDs), gamma, gradients, white balance, colour and saturation, uniformity and burn-in, motion clarity, frame skipping, text sharpness, chroma 4:4:4, and edges and overscan. Each pattern comes with notes on what you should see and what to adjust, and the motion tests measure your actual refresh rate and dropped frames.
+**Display test patterns.** A single-page set of test patterns for tuning any monitor, TV or laptop screen by eye: black level, white clipping (full screen or a 25% / 10% window for OLEDs), gamma, gradients, white balance, colour and saturation, uniformity and burn-in, motion clarity, frame skipping, text sharpness, chroma 4:4:4, and edges and overscan. Each pattern comes with notes on what you should see and what to adjust, and the motion tests measure your actual refresh rate and dropped frames.
 
 The page is one self-contained HTML file. It never connects to the internet, so it works offline.
 
 ## Using it
 
-**Online:** open [noelchan127.github.io/display-test-patterns](https://noelchan127.github.io/display-test-patterns/). It's always the latest release.
+**Online:** open [noelchan127.github.io/nitpixel](https://noelchan127.github.io/nitpixel/). It's always the latest release.
 
 **Offline:**
 
-1. Download `display-test-patterns-vX.Y.Z.html` from the latest release.
+1. Download `nitpixel-vX.Y.Z.html` from the latest release.
 2. Double-click it to open it in your browser.
 3. Set browser zoom to 100% (Ctrl+0), pick a pattern and press **F** for fullscreen. ← → switch patterns, ↑ ↓ step through a pattern's options (Uniformity fields, White clipping window sizes, Motion clarity backgrounds), and **F** or Esc exits. In Motion clarity, **+** and **−** change the speed and **2**–**6** set the number of rows. On a touchscreen, tap to show the controls, then tap again for the next pattern.
 
 The patterns are standard (SDR) content. For HDR, use the Windows HDR Calibration app.
+
+## Earlier name
+
+Until version 1.2.0 the app was called Display Test Patterns. Old links to its web address and repository forward here.
 
 ## Releases
 
@@ -28,6 +32,6 @@ Use **Security → Report a vulnerability** on this page to report a problem pri
 
 ## Licence
 
-Copyright © 2026 Noel Chan. Display Test Patterns is free software: you can share and modify it under the terms of the GNU General Public License, version 3 or (at your option) any later version. See [LICENSE](LICENSE). It comes with no warranty.
+Copyright © 2026 Noel Chan. Nitpixel is free software: you can share and modify it under the terms of the GNU General Public License, version 3 or (at your option) any later version. See [LICENSE](LICENSE). It comes with no warranty.
 
 The built-in Archivo font is under the SIL Open Font License 1.1; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

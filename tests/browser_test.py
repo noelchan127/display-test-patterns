@@ -1,4 +1,4 @@
-"""Browser test for display-test-patterns.html.
+"""Browser test for nitpixel.html.
 
 Opens the page offline in headless Chromium and checks every pattern at several display
 scalings, in the preview and in fullscreen, plus the keyboard, touch, focus and
@@ -13,7 +13,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-PAGE = pathlib.Path(os.environ.get("DTP_PAGE") or pathlib.Path(__file__).resolve().parent.parent / "display-test-patterns.html").resolve().as_uri()
+PAGE = pathlib.Path(os.environ.get("NITPIXEL_PAGE") or pathlib.Path(__file__).resolve().parent.parent / "nitpixel.html").resolve().as_uri()
 SCALES = [(1, 1920, 1080), (1.25, 1536, 864), (1.5, 1707, 960), (2, 1280, 800), (3, 390, 844)]
 failures = []
 

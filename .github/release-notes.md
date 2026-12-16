@@ -24,4 +24,5 @@ Download **display-test-patterns-v1.2.0.html** below, save it anywhere on your c
 - A browser test now opens the page in a headless browser on every change, checking every pattern at several display scalings, and must pass before a release is published
 
 ### For the next release
+- **New name: Nitpixel.** Display Test Patterns is now called Nitpixel. The download is `nitpixel-vX.Y.Z.html`, the web version is at [noelchan127.github.io/nitpixel](https://noelchan127.github.io/nitpixel/), and old links forward to the new addresses
 - About section: new link to all my apps at [noelchan127.github.io](https://noelchan127.github.io/)
