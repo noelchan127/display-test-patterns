@@ -26,7 +26,7 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 - Check the run succeeded and the release has the file, then tell the owner.
 
 ## Page internals worth knowing
-- Animated patterns (`anim:1`: Motion clarity, Frame skipping) run their own requestAnimationFrame loop (`moTick`) that measures the refresh rate and dropped frames. They draw everything once, then redraw only what changed; the canvas carries `_key` to know when a full redraw is needed. `req()` defers to that loop while it runs.
+- Animated patterns (`anim:1`: Motion clarity, Frame skipping) run their own requestAnimationFrame loop (`moTick`) that measures the refresh rate and dropped frames. They draw everything once, then redraw only what changed; the canvas carries `_key` to know when a full redraw is needed. `req()` defers to that loop while it runs. The loop stops completely while the preview is scrolled out of view (and not fullscreen); the IntersectionObserver restarts it. Keep it that way: an idle page should use no CPU.
 - Patterns with an option row declare `opts` (array of `[name, r, g, b, ...]`) and keep the chosen index in `o`; read it with `opt()`.
 - Canvases are sized to the inside of their frame's border and aligned to whole screen pixels (`inner`, `align`, `paint`); the browser test checks this at 1x–3x scaling.
 

@@ -31,4 +31,12 @@ Download **display-test-patterns-v1.2.0.html** below, save it anywhere on your c
 - **Frame skipping:** the photo instruction wraps onto two lines on narrow screens instead of being squashed
 - **Edges & overscan:** the centre guide line no longer runs through the captions
 - **Accessibility:** the theme button's spoken name now matches its visible text, and the setup and About sections are labelled regions for screen readers
-- Browser test now also checks patch sizes in the small white windows and fullscreen without the Fullscreen API
+- **Touchscreens:** tapping in fullscreen now steps through a pattern's options (White clipping window sizes, Uniformity fields, Motion backgrounds) and then moves on to the next pattern, instead of looping through the options forever
+- **All 12 patterns visible on wider screens:** the pattern buttons wrap onto a second row instead of hiding the last three off to the right
+- **Uses no power while idle:** the motion tests now stop completely while scrolled out of view, instead of keeping the frame loop running
+- **Phone in landscape:** the Text & sharpness samples no longer get cut off in the preview
+- **Motion clarity on short or narrow windows:** the moving objects stay inside their own rows, and the header line shortens instead of running off the edge
+- **White balance on narrow phones:** "Cool" and "Warm" no longer run into each other
+- In the small white windows, the numbers sit low and small inside the patches, leaving most of each patch clear
+- Arrow keys now also move through the Motion speed and rows buttons; closing fullscreen after clicking the preview returns focus to the Fullscreen button
+- Browser test now also checks patch sizes in the small white windows, fullscreen without the Fullscreen API, tapping through options, idle behaviour, and text fit on 320 px and landscape phones

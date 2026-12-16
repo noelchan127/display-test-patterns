@@ -36,6 +36,7 @@ header p{margin:10px 0 0;color:var(--mute);max-width:66ch}
 
 .tool{padding-top:8px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity;scrollbar-width:thin}
+@media(min-width:701px){.chips{flex-wrap:wrap;overflow-x:visible;padding-bottom:0}}
 .chips button,.fields button,.btn{flex:none;min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 15px Archivo,sans-serif;border-radius:999px;cursor:pointer;white-space:nowrap}
 .chips button[aria-pressed=true],.fields button[aria-pressed=true],.lic .btn[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button:focus-visible,a:focus-visible,pre:focus-visible{outline:3px solid #3a8dff;outline-offset:2px}
@@ -50,7 +51,6 @@ button:focus-visible,a:focus-visible,pre:focus-visible{outline:3px solid #3a8dff
 .fields i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-2px;border:1px solid var(--line)}
 .guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:28px}
 .guide h2{font-size:24px;font-weight:800;margin-bottom:6px}
-.guide h3{font-size:18px;font-weight:700;margin:0 0 8px}
 .guide .why{grid-column:1/-1;margin:0;color:var(--mute);max-width:80ch}
 .guide ul{margin:0;padding-left:20px}.guide li{margin:0 0 8px}
 
@@ -92,8 +92,9 @@ button:focus-visible,a:focus-visible,pre:focus-visible{outline:3px solid #3a8dff
 .hint button{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:#eee;color:#111;font:600 14px Archivo,sans-serif;cursor:pointer}
 @media(max-width:700px){.guide,.steps,.abt{grid-template-columns:minmax(0,1fr)}.pv{aspect-ratio:4/3}.txt>div{padding:6px 10px;line-height:1.3}#pv .txt>div>div:last-child{display:none}}
 @media(max-width:600px){.hint .k{display:none}}
+@media(max-height:450px){.txt>div{padding:6px 10px;line-height:1.3}#pv .txt>div>div:last-child{display:none}}
 /* browsers without aspect-ratio (older TVs): give the preview its height with padding */
-@supports not (aspect-ratio:1/1){.pv{height:0;padding-top:56.25%}@media(max-width:700px){.pv{padding-top:75%}}}
+@supports not (aspect-ratio:1/1){.pv{height:50vw}@media(max-width:700px){.pv{height:67vw}}}
 </style>
 </head>
 <body>
@@ -117,7 +118,7 @@ button:focus-visible,a:focus-visible,pre:focus-visible{outline:3px solid #3a8dff
 <span class="meta" id="meta">Measuring screen…</span>
 <button type="button" class="btn main" id="go">Fullscreen (F)</button>
 </div>
-<section class="guide" id="guide"></section>
+<section class="guide" id="guide" aria-label="Pattern guide"></section>
 </div></main>
 
 <section class="band prep" aria-labelledby="prep-h"><div class="wrap">
@@ -982,14 +983,14 @@ function grid(x,W,H,u,bg,levels,col,lab){
   let fs=Math.max(6,Math.min(12,cw/u/2.1)),lh=Math.round(fs*1.7*u),ch=Math.min(cw,(room-rows*lh)/rows);
   /* not enough height for numbers under the patches: give the patches the full height and write the numbers inside */
   const inside=ch<cw*.5;
-  if(inside){lh=0;ch=Math.min(cw,room/rows);fs=Math.max(6,Math.min(12,cw/u/2.1,ch/u/1.5));}
+  if(inside){lh=0;ch=Math.min(cw,room/rows);fs=Math.max(6,Math.min(11,cw/u/2.6,ch/u/2.4));}
   ch=Math.max(8,ch);
   const tot=rows*(ch+lh)+(rows-1)*gap,oy=(H-tot)/2;
-  font(x,fs,u);x.textAlign='center';x.textBaseline=inside?'middle':'alphabetic';
+  font(x,fs,u);x.textAlign='center';x.textBaseline=inside?'bottom':'alphabetic';
   levels.forEach((v,i)=>{
     const px=Math.round(padX+(i%cols)*(cw+gap)),py=Math.round(oy+Math.floor(i/cols)*(ch+gap+lh)),rw=Math.round(cw),rh=Math.round(ch);
     x.fillStyle=col(v);x.fillRect(px,py,rw,rh);
-    x.fillStyle=lab;x.fillText(v,px+rw/2,inside?py+rh/2:py+rh+lh*.78);
+    x.fillStyle=lab;x.fillText(v,px+rw/2,inside?py+rh-Math.max(1,Math.round(u)):py+rh+lh*.78,rw-2*u);
   });
   x.textBaseline='alphabetic';
 }
@@ -1024,7 +1025,9 @@ function moTick(ts){
   mo.x+=SPEEDS[mo.sp]/moHz();
   for(let k=0;k<ROWS[ROWS.length-1];k++){if(mo.n%(1<<k)===0)mo.at[k]=mo.x;}
   mo.n++;
-  if(!fs.hidden||pvVis)drawAll();
+  /* preview scrolled out of view and not fullscreen: stop the loop entirely (restarted when it comes back) */
+  if(fs.hidden&&!pvVis)return;
+  drawAll();
   mo.run=requestAnimationFrame(moTick);
 }
 /* ignore dropped frames for a moment after fullscreen, resize or pattern changes, which always cost a frame or two */
@@ -1043,11 +1046,15 @@ function moObj(w,h){
 }
 /* header line of the animated patterns: redrawn only when its text changes */
 function moHead(x,W,u,bgc,ink,extra,hb,right){
-  const c=x.canvas,t=`${mo.hz?`Refresh ${+mo.hz.toFixed(1)} Hz`:'Measuring refresh rate…'}${extra} · dropped frames ${mo.drop}`;
+  const c=x.canvas,hz=mo.hz?`${+mo.hz.toFixed(1)} Hz`:'',t=`${hz?'Refresh '+hz:'Measuring refresh rate…'}${extra} · dropped frames ${mo.drop}`;
   if(c._hd===t)return;c._hd=t;
   x.fillStyle=bgc;x.fillRect(0,0,W,hb);
-  font(x,13,u,700);x.textAlign='left';x.textBaseline='alphabetic';x.fillStyle=ink;x.fillText(t,Math.round(12*u),Math.round(hb*.66));
-  if(right){x.textAlign='right';font(x,12,u);x.fillStyle=right[1];x.fillText(right[0],W-Math.round(12*u),Math.round(hb*.66));}
+  const m=Math.round(12*u),y=Math.round(hb*.66),mw=W-2*m;
+  font(x,13,u,700);x.textAlign='left';x.textBaseline='alphabetic';x.fillStyle=ink;
+  /* narrow screens: a shorter wording, then squeeze only as a last resort */
+  const s=x.measureText(t).width<=mw?t:`${hz||'Measuring…'}${extra} · ${mo.drop} dropped`,sw=Math.min(x.measureText(s).width,mw);
+  x.fillText(s,m,y,mw);
+  if(right){font(x,12,u);if(x.measureText(right[0]).width<=mw-sw-24*u){x.textAlign='right';x.fillStyle=right[1];x.fillText(right[0],W-m,y);}}
 }
 /* camera shutter that captures roughly 8–20 frames at the measured refresh rate */
 function moShutter(){
@@ -1139,7 +1146,8 @@ const P=[
     }
     x.fillStyle=g(210);font(x,13,u,700);x.textAlign='center';x.fillText(name,gx+sz/2,gy-10*u);
     font(x,11,u);x.fillStyle=g(160);
-    const wide=x.measureText('Neutral').width<cell-2*u;
+    const wide=x.measureText('Neutral').width<cell-2*u,cw2=x.measureText('Cool').width+x.measureText('Warm').width+6*u;
+    if(!wide&&cw2>sz)font(x,Math.max(6,11*sz/cw2),u);
     (wide?['Cooler','Neutral','Warmer']:['Cool','','Warm']).forEach((t,c)=>{if(!t)return;x.textAlign=wide?'center':(c?'right':'left');x.fillText(t,wide?gx+c*(cell+gap)+cell/2:(c?gx+sz:gx),gy+sz+16*u);});
     x.textAlign='right';x.fillText('G',gx-8*u,gy+cell/2+4*u);x.fillText('M',gx-8*u,gy+2*(cell+gap)+cell/2+4*u);
   });
@@ -1171,7 +1179,8 @@ const P=[
      (and the header line when its numbers change). */
   const c=x.canvas,bg=opt(),bgc=`rgb(${bg[1]},${bg[2]},${bg[3]})`,dark=bg[1]<100,ink=dark?g(225):g(20),dim=dark?g(150):g(70);
   const hz=moHz(),v=SPEEDS[mo.sp],n=ROWS[mo.rw],hb=Math.round(34*u),lh=(H-hb)/n;
-  const lb=Math.round(24*u),oh=Math.max(12,Math.round(Math.min((lh-lb)*.8,110*u))),ow=Math.round(oh*1.7),obj=moObj(ow,oh),span=W+ow;
+  /* label band and object shrink on short windows so the object never crosses into the next row */
+  const lb=Math.round(Math.min(24*u,lh*.45)),lf=Math.min(12,lb/u/1.6),oh=Math.max(2,Math.round(Math.min((lh-lb)*.8,110*u))),ow=Math.round(oh*1.7),obj=moObj(ow,oh),span=W+ow;
   const key=['m',W,H,u,bg[0],v,n,hz,fontGen].join();
   if(c._key!==key){
     c._key=key;c._px=[];c._hd='';
@@ -1179,8 +1188,8 @@ const P=[
     for(let k=0;k<n;k++){
       const y=Math.round(hb+k*lh),fps=hz/(1<<k),step=v/fps;
       x.fillStyle=dark?'rgba(255,255,255,.14)':'rgba(0,0,0,.16)';x.fillRect(0,y,W,Math.max(1,Math.round(u)));
-      font(x,12,u,k?600:800);x.textAlign='left';x.textBaseline='alphabetic';x.fillStyle=k?dim:ink;
-      x.fillText(`${+fps.toFixed(1)} fps${k?'':' (full refresh rate)'} · ${Number.isInteger(step)?step:+step.toFixed(1)} px per step`,Math.round(12*u),Math.round(y+16*u));
+      font(x,lf,u,k?600:800);x.textAlign='left';x.textBaseline='alphabetic';x.fillStyle=k?dim:ink;
+      x.fillText(`${+fps.toFixed(1)} fps${k?'':' (full refresh rate)'} · ${Number.isInteger(step)?step:+step.toFixed(1)} px per step`,Math.round(12*u),Math.round(y+lb*.68),W-Math.round(24*u));
     }
   }
   moHead(x,W,u,bgc,ink,` · ${v} px/s`,hb,W>620*u?['Follow an object with your eyes',dim]:null);
@@ -1252,7 +1261,7 @@ const P=[
   x.fillStyle='#000';x.fillRect(0,0,W,H);
   const frame=(i,c)=>{x.fillStyle=c;x.fillRect(i,i,W-2*i,1);x.fillRect(i,H-1-i,W-2*i,1);x.fillRect(i,i,1,H-2*i);x.fillRect(W-1-i,i,1,H-2*i);};
   frame(0,'#fff');frame(2,'#fff');
-  font(x,11,u,600);x.textBaseline='alphabetic';
+  x.textBaseline='alphabetic';
   const GU=[[1,'#f44'],[2,'#fb3'],[3,'#4d4'],[5,'#4af']];
   GU.forEach(([pc,c])=>{
     const ix=Math.round(W*pc/100),iy=Math.round(H*pc/100);
@@ -1379,7 +1388,7 @@ function setField(i){const p=P[cur];if(!p.opts)return;p.o=(i+p.opts.length)%p.op
 function label(announce){
   const u=!!P[cur].opts,txt=P[cur].name+(u?` · ${opt()[0]}`:'');
   hn.textContent=txt;
-  hk.textContent=P[cur].id==='motion'?'← → pattern · ↑ ↓ or click background · + − speed · 2–6 rows · Esc exit':u?`← → pattern · ↑ ↓ or click next ${P[cur].optWord} · Esc exit`:'← → or click next pattern · Esc exit';
+  hk.textContent=P[cur].id==='motion'?'← → pattern · ↑ ↓ background · click next · + − speed · 2–6 rows · Esc exit':u?`← → pattern · ↑ ↓ ${P[cur].optWord} · click next · Esc exit`:'← → or click next pattern · Esc exit';
   pc.setAttribute('aria-label',`${txt} preview`);
   fc.setAttribute('aria-label',`${txt} fullscreen`);
   if(announce)live.textContent=txt;
@@ -1391,6 +1400,7 @@ moCtl();
 
 let ht=0,lastFocus=null;
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+const FS_EV='onfullscreenchange' in document?'fullscreenchange':'webkitfullscreenchange';
 function showHint(){hint.classList.remove('off');fs.classList.add('cur');clearTimeout(ht);ht=setTimeout(()=>{hint.classList.add('off');fs.classList.remove('cur');},2500);}
 function openFs(){
   if(!fs.hidden)return;
@@ -1399,7 +1409,7 @@ function openFs(){
   fs.hidden=false;document.body.style.overflow='hidden';
   try{const rq=fs.requestFullscreen||fs.webkitRequestFullscreen,r=rq&&rq.call(fs);if(r&&r.catch)r.catch(()=>{});}catch(e){}
   fs.focus({preventScroll:true});
-  mo.drop=0;moQuiet();drawAll();label();showHint();
+  mo.drop=0;moQuiet();if(P[cur].anim)moStart();drawAll();label();showHint();
 }
 function closeFs(){
   if(fs.hidden)return;
@@ -1407,12 +1417,13 @@ function closeFs(){
   if(fsEl()){try{const ex=document.exitFullscreen||document.webkitExitFullscreen,r=ex&&ex.call(document);if(r&&r.catch)r.catch(()=>{});}catch(e){}}
   fs.hidden=true;document.body.style.overflow='';
   bgEls.forEach(el=>{el.inert=false;});
-  const tgt=lastFocus&&lastFocus.focus&&lastFocus.isConnected&&!lastFocus.closest('[hidden]')?lastFocus:document.getElementById('go');
+  const tgt=lastFocus&&lastFocus!==document.body&&lastFocus.focus&&lastFocus.isConnected&&!lastFocus.closest('[hidden]')?lastFocus:document.getElementById('go');
   const back=()=>{try{tgt.focus({preventScroll:true});}catch(e){}};
-  back();if(fsEl())['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,back,{once:true}));
+  back();if(fsEl())document.addEventListener(FS_EV,back,{once:true});
   lastFocus=null;mo.drop=0;moQuiet();req();
 }
-function next(){if(P[cur].opts)setField(P[cur].o+1);else setPattern(cur+1,false,true);showHint();}
+/* click or tap: next option until the last one, then the next pattern (starting at its first option), so touch users never get stuck */
+function next(){const p=P[cur];if(p.opts&&p.o<p.opts.length-1)setField(p.o+1);else{const q=P[(cur+1)%P.length];if(q.opts)q.o=0;setPattern(cur+1,false,true);}showHint();}
 document.getElementById('go').addEventListener('click',openFs);
 pv.addEventListener('click',openFs);
 hint.addEventListener('click',e=>e.stopPropagation());
@@ -1421,7 +1432,7 @@ let tapHidden=false;
 fs.addEventListener('pointerdown',e=>{tapHidden=e.pointerType!=='mouse'&&hint.classList.contains('off');});
 fs.addEventListener('click',()=>{if(tapHidden){tapHidden=false;showHint();return;}next();});
 fs.addEventListener('mousemove',showHint);
-['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{if(!fsEl()&&!fs.hidden)closeFs();}));
+document.addEventListener(FS_EV,()=>{if(!fsEl()&&!fs.hidden)closeFs();});
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.key;
@@ -1440,7 +1451,11 @@ document.addEventListener('keydown',e=>{
       if(fields.contains(t)){
         e.preventDefault();setField(P[cur].o+(k==='ArrowRight'?1:-1));
         const fb=fields.querySelectorAll('button')[P[cur].o];fb.focus();fb.scrollIntoView({block:'nearest',inline:'nearest'});
-      }else if(t===document.body||chips.contains(t)||t===pv||t.id==='go'){
+      }else if(t.closest&&t.closest('#mspd,#mrow')){
+        e.preventDefault();const d=k==='ArrowRight'?1:-1,sp=t.closest('#mspd');
+        if(sp)moSet(mo.sp+d,mo.rw);else moSet(mo.sp,mo.rw+d);
+        const mb=(sp||t.closest('#mrow')).querySelectorAll('button')[sp?mo.sp:mo.rw];mb.focus();
+      }else if(t===document.body||chips.contains(t)||t.id==='go'){
         e.preventDefault();setPattern(cur+(k==='ArrowRight'?1:-1),false,true);
         const b=chips.querySelectorAll('button')[cur];b.focus();b.scrollIntoView({block:'nearest',inline:'nearest'});
       }
@@ -1456,7 +1471,7 @@ document.addEventListener('keydown',e=>{
 });
 
 if(window.ResizeObserver){new ResizeObserver(req).observe(pv);new ResizeObserver(()=>{if(!fs.hidden)req();}).observe(fs);}
-try{new IntersectionObserver(e=>{pvVis=e[e.length-1].isIntersecting;}).observe(pv);}catch(e){}
+try{new IntersectionObserver(e=>{pvVis=e[e.length-1].isIntersecting;if(pvVis&&P[cur].anim)moStart();}).observe(pv);}catch(e){}
 window.addEventListener('resize',req,{passive:true});
 let sraf=0;window.addEventListener('scroll',()=>{if(!sraf)sraf=requestAnimationFrame(()=>{sraf=0;if(fs.hidden)align(pc,pv);});},{passive:true});
 function watchDpr(){try{const m=matchMedia(`(resolution: ${window.devicePixelRatio||1}dppx)`);m.addEventListener('change',()=>{mo.d=[];mo.drop=0;req();watchDpr();},{once:true});}catch(e){}}

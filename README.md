@@ -12,7 +12,7 @@ The page is one self-contained HTML file. It never connects to the internet, so 
 
 1. Download `nitpixel-vX.Y.Z.html` from the latest release.
 2. Double-click it to open it in your browser.
-3. Set browser zoom to 100% (Ctrl+0), pick a pattern and press **F** for fullscreen. ← → switch patterns, ↑ ↓ step through a pattern's options (Uniformity fields, White clipping window sizes, Motion clarity backgrounds), and **F** or Esc exits. In Motion clarity, **+** and **−** change the speed and **2**–**6** set the number of rows. On a touchscreen, tap to show the controls, then tap again for the next pattern.
+3. Set browser zoom to 100% (Ctrl+0), pick a pattern and press **F** for fullscreen. ← → switch patterns, ↑ ↓ step through a pattern's options (Uniformity fields, White clipping window sizes, Motion clarity backgrounds), and **F** or Esc exits. In Motion clarity, **+** and **−** change the speed and **2**–**6** set the number of rows. Clicking or tapping in fullscreen steps through the pattern's options and then on to the next pattern; on a touchscreen, the first tap after the controls fade just shows them again.
 
 The patterns are standard (SDR) content. For HDR, use the Windows HDR Calibration app.
 

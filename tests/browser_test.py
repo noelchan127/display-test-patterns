@@ -142,6 +142,29 @@ def behaviour(b):
     ctx.close()
 
 
+def idle(b):
+    """Animated patterns stop their frame loop while the preview is scrolled away, and restart when it's back."""
+    ctx = b.new_context(viewport={"width": 1280, "height": 720})
+    pg = ctx.new_page()
+    watch(pg, "idle")
+    pg.add_init_script("""window._raf=0;const R=window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame=cb=>{window._raf++;return R(cb);};""")
+    pg.goto(PAGE + "#motion")
+    pg.wait_for_timeout(500)
+    pg.evaluate("document.getElementById('about').scrollIntoView()")
+    pg.wait_for_timeout(300)
+    pg.evaluate("window._raf=0")
+    pg.wait_for_timeout(600)
+    n = pg.evaluate("window._raf")
+    check(n <= 2, f"motion keeps animating while scrolled out of view ({n} frames in 0.6 s)")
+    pg.evaluate("window.scrollTo(0,0)")
+    pg.wait_for_timeout(300)
+    pg.evaluate("window._raf=0")
+    pg.wait_for_timeout(400)
+    check(pg.evaluate("window._raf") >= 10, "motion didn't restart when scrolled back into view")
+    ctx.close()
+
+
 def touch(b):
     ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, device_scale_factor=3)
     pg = ctx.new_page()
@@ -155,6 +178,12 @@ def touch(b):
     pg.tap("#fs", position={"x": 200, "y": 300})
     pg.wait_for_timeout(150)
     check(pg.evaluate("location.hash") != "#black", "touch: second tap should go to the next pattern")
+    # White clipping has 3 window sizes: three more taps must reach Gamma, not loop through the sizes forever
+    check(pg.evaluate("location.hash") == "#white", f"touch: expected White clipping, got {pg.evaluate('location.hash')}")
+    for _ in range(3):
+        pg.tap("#fs", position={"x": 200, "y": 300})
+        pg.wait_for_timeout(120)
+    check(pg.evaluate("location.hash") == "#gamma", f"touch: tapping through White clipping's options should reach Gamma, got {pg.evaluate('location.hash')}")
     ctx.close()
 
 
@@ -236,6 +265,52 @@ def layout(b):
             check(left >= e["W"] * .05 and left + e["w"] <= e["W"] * .95, f"Edges text crosses the 5% guide: {e['t']}")
     ctx.close()
 
+    # 320 px phone: White balance Cool/Warm labels apart; Motion header inside the canvas, also while measuring
+    ctx = b.new_context(viewport={"width": 320, "height": 568}, device_scale_factor=2)
+    pg = ctx.new_page()
+    watch(pg, "320 px")
+    pg.add_init_script(TEXT_SPY)
+    pg.goto(PAGE + "#balance")
+    pg.wait_for_timeout(200)
+    t = [e for e in pg.evaluate("window._txt") if e["c"] == "pc" and e["t"] in ("Cool", "Warm")]
+    cools = sorted((e["x"], e["x"] + e["w"]) for e in t if e["t"] == "Cool")
+    warms = sorted((e["x"] - e["w"], e["x"]) for e in t if e["t"] == "Warm")
+    check(cools and all(c[1] <= w[0] for c, w in zip(cools, warms)), f"White balance: Cool and Warm overlap at 320 px {cools} {warms}")
+    pg.evaluate("window._txt=[]")
+    pg.evaluate("location.hash='motion'")
+    pg.wait_for_timeout(30)
+    pg.wait_for_timeout(600)
+    for e in pg.evaluate("window._txt"):
+        if e["c"] == "pc" and e["a"] == "left":
+            check(e["x"] + e["w"] <= e["W"] + 0.5, f"Motion text runs off the right edge at 320 px: {e['t']}")
+    ctx.close()
+
+    # short window, 6 motion rows: every moving object stays inside its own row
+    ctx = b.new_context(viewport={"width": 640, "height": 340})
+    pg = ctx.new_page()
+    watch(pg, "short motion")
+    pg.add_init_script("""window._img=[];const D=CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage=function(i,x,y){if(this.canvas.id==='pc')window._img.push([y,i.height,this.canvas.height]);return D.apply(this,arguments);};""")
+    pg.goto(PAGE + "#motion")
+    pg.click("#mrow button:nth-of-type(5)")
+    pg.wait_for_timeout(100)
+    pg.evaluate("window._img=[]")
+    pg.wait_for_timeout(500)
+    bad = pg.evaluate("""(()=>{const hb=34,n=6;return window._img.filter(([y,h,H])=>{const lh=(H-hb)/n,k=Math.floor((y-hb)/lh);
+        return k<0||k>=n||y+h>Math.round(hb+(k+1)*lh)})})()""")
+    check(not bad, f"Motion objects cross into the next row in a short window: {bad[:3]}")
+    ctx.close()
+
+    # phone landscape: text samples fit in the preview, not only in fullscreen
+    ctx = b.new_context(viewport={"width": 844, "height": 390}, device_scale_factor=3)
+    pg = ctx.new_page()
+    pg.goto(PAGE + "#sharpness")
+    pg.wait_for_timeout(200)
+    cut = pg.evaluate("""(()=>{const t=document.querySelector('#pv .txt'),tb=t.getBoundingClientRect();
+        return [...t.querySelectorAll('.l>div')].filter(e=>e.offsetParent&&e.getBoundingClientRect().bottom>tb.bottom+.5).map(e=>e.style.fontSize)})()""")
+    check(not cut, f"text rows cut off in the phone landscape preview: {cut}")
+    ctx.close()
+
     # fullscreen hint must not run under the Exit button
     for w in (620, 680, 760, 1024):
         ctx = b.new_context(viewport={"width": w, "height": 700})
@@ -265,7 +340,7 @@ def layout(b):
 with sync_playwright() as p:
     browser = p.chromium.launch()
     steps = [(f"patterns at {s[0]}x", lambda s=s: patterns_at_scale(browser, *s)) for s in SCALES]
-    steps += [("behaviour", lambda: behaviour(browser)), ("touch", lambda: touch(browser)), ("old browser", lambda: old_browser(browser)), ("text layout", lambda: layout(browser))]
+    steps += [("behaviour", lambda: behaviour(browser)), ("touch", lambda: touch(browser)), ("idle", lambda: idle(browser)), ("old browser", lambda: old_browser(browser)), ("text layout", lambda: layout(browser))]
     for name, run in steps:
         try:
             run()
