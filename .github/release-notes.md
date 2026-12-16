@@ -26,3 +26,9 @@ Download **display-test-patterns-v1.2.0.html** below, save it anywhere on your c
 ### For the next release
 - **New name: Nitpixel.** Display Test Patterns is now called Nitpixel. The download is `nitpixel-vX.Y.Z.html`, the web version is at [noelchan127.github.io/nitpixel](https://noelchan127.github.io/nitpixel/), and old links forward to the new addresses
 - About section: new link to all my apps at [noelchan127.github.io](https://noelchan127.github.io/)
+- **White clipping 25% and 10% windows on phones and small screens:** the patches were squeezed to thin strips by their numbers; the numbers now go inside the patches when space is tight, so the patches stay big enough to judge
+- **Fullscreen on older TV browsers and older Safari:** the fullscreen view now fills the screen on browsers without newer layout features or with only the older (prefixed) fullscreen controls, and the preview no longer collapses to nothing there
+- **Frame skipping:** the photo instruction wraps onto two lines on narrow screens instead of being squashed
+- **Edges & overscan:** the centre guide line no longer runs through the captions
+- **Accessibility:** the theme button's spoken name now matches its visible text, and the setup and About sections are labelled regions for screen readers
+- Browser test now also checks patch sizes in the small white windows and fullscreen without the Fullscreen API

@@ -167,10 +167,26 @@ def old_browser(b):
     pg.wait_for_timeout(500)
     ctx.close()
 
+    # no Fullscreen API (iPhone, some TV browsers): the page's own fullscreen view must still fill the window
+    ctx = b.new_context(viewport={"width": 1280, "height": 720})
+    pg = ctx.new_page()
+    watch(pg, "no Fullscreen API")
+    pg.add_init_script("delete Element.prototype.requestFullscreen; delete Element.prototype.webkitRequestFullscreen;"
+                       "delete Document.prototype.exitFullscreen; delete Document.prototype.webkitExitFullscreen")
+    pg.goto(PAGE + "#edges")
+    pg.click("#go")
+    pg.wait_for_timeout(300)
+    c = pg.evaluate(CANVAS_CHECK, "fc")
+    check(c["bw"] == 1280 and c["bh"] == 720, f"no Fullscreen API: fullscreen canvas {c['bw']}x{c['bh']} doesn't fill the window")
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(100)
+    check(pg.evaluate("document.getElementById('fs').hidden"), "no Fullscreen API: Esc didn't close the fullscreen view")
+    ctx.close()
+
 
 TEXT_SPY = """window._txt=[];const F=CanvasRenderingContext2D.prototype.fillText;
 CanvasRenderingContext2D.prototype.fillText=function(t,x,y,mw){const w=this.measureText(String(t)).width;
-  window._txt.push({c:this.canvas.id,t:String(t),x,y,w:mw!==undefined?Math.min(w,mw):w,a:this.textAlign,W:this.canvas.width});return F.apply(this,arguments);};"""
+  window._txt.push({c:this.canvas.id,t:String(t),x,y,w:mw!==undefined?Math.min(w,mw):w,a:this.textAlign,W:this.canvas.width,tx:this.getTransform().e});return F.apply(this,arguments);};"""
 
 
 def layout(b):
@@ -205,6 +221,12 @@ def layout(b):
             rows.setdefault(round(e["y"]), []).append((e["x"] - e["w"] / 2, e["x"] + e["w"] / 2))
         clash = [y for y, r in rows.items() for a, c in zip(sorted(r), sorted(r)[1:]) if a[1] > c[0]]
         check(len(labs) == 20 and not clash, f"White clipping window {i}: {len(labs)} labels, overlapping rows {clash}")
+        # the patches themselves must stay big enough to judge (at least 8 CSS px tall), not squeezed by their labels
+        e = labs[0]
+        tall = pg.evaluate("""(e)=>{const c=document.getElementById('pc'),x=c.getContext('2d'),xx=Math.round(e.tx+e.x-e.w/2-2);
+            const d=x.getImageData(xx,0,1,c.height).data;let best=0,run=0;
+            for(let y=0;y<c.height;y++){const v=d[y*4];if(v===235&&d[y*4+1]===235)run++;else{best=Math.max(best,run);run=0;}}return Math.max(best,run)}""", e)
+        check(tall >= 24, f"White clipping window {i}: patches only {tall} screen pixels tall on a phone")
     pg.evaluate("window._txt=[]")
     pg.evaluate("location.hash='edges'")
     pg.wait_for_timeout(200)
