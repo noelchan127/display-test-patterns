@@ -41,5 +41,5 @@ Download **display-test-patterns-v1.2.0.html** below, save it anywhere on your c
 - Arrow keys now also move through the Motion speed and rows buttons; closing fullscreen after clicking the preview returns focus to the Fullscreen button
 - **Older TVs and older iPhones/iPads (before iOS 14.5):** page margins, heading sizes and the spacing between buttons now hold up in browsers without newer CSS features
 - **Windows High Contrast mode:** the selected pattern and option are highlighted again, and the colour swatches on the option buttons show
-- **Folded Galaxy Fold and other very narrow phones:** the White balance wedge labels fit
+- **Folded Galaxy Fold and other very narrow phones:** the White balance wedge labels fit, and Text & sharpness hides any sample row that doesn't fit instead of cutting it in half
 - Browser test now also runs every pattern on eight more device shapes (folded Galaxy Fold, phone landscape, iPad, Nest Hub, 175% laptop, portrait monitor, super ultrawide, 4K TV browser) and in High Contrast mode, and checks patch sizes in the small white windows, fullscreen without the Fullscreen API, tapping through options, idle behaviour, and text fit on 320 px and landscape phones

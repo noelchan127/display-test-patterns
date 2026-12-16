@@ -93,11 +93,11 @@ button:focus-visible,a:focus-visible,pre:focus-visible{outline:3px solid #3a8dff
 @media(max-width:700px){.guide,.steps,.abt{grid-template-columns:minmax(0,1fr)}.pv{aspect-ratio:4/3}.txt>div{padding:6px 10px;line-height:1.3}#pv .txt>div>div:last-child{display:none}}
 @media(max-width:600px){.hint .k{display:none}}
 @media(max-height:450px){.txt>div{padding:6px 10px;line-height:1.3}#pv .txt>div>div:last-child{display:none}}
-/* browsers without aspect-ratio (older TVs): give the preview its height with padding */
 /* Windows High Contrast: keep the selected button and the colour swatches visible */
 @media(forced-colors:active){.chips button[aria-pressed=true],.fields button[aria-pressed=true],.lic .btn[aria-expanded=true]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}.fields i{forced-color-adjust:none}}
 /* browsers without flexbox gap (detected in the script): space items with margins */
 .nogap .chips>*,.nogap .fields>*,.nogap .lic .row>*{margin:0 8px 8px 0}.nogap .hd>*,.nogap .bar2>*{margin:0 16px 10px 0}.nogap .hint>*+*{margin-left:14px}
+/* browsers without aspect-ratio (older TVs): give the preview a height that max-height can still limit */
 @supports not (aspect-ratio:1/1){.pv{height:50vw}@media(max-width:700px){.pv{height:67vw}}}
 </style>
 </head>
@@ -1363,9 +1363,15 @@ function paint(c,box){
   const x=c._x||(c._x=c.getContext('2d',{alpha:false}));x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=false;
   P[cur].draw(x,W,H,d);return [W,H,d];
 }
+/* Text & sharpness samples: hide rows that don't fit their box (tiny or short screens). Runs only for that pattern, never per frame. */
+function fitTxt(t){
+  const rows=t.querySelectorAll('.l>div,.r>div');rows.forEach(e=>{e.style.display='';});
+  const b=t.getBoundingClientRect().bottom+.5;rows.forEach(e=>{if(e.offsetParent&&e.getBoundingClientRect().bottom>b)e.style.display='none';});
+}
 let raf=0;
 function drawAll(){
   raf=0;
+  if(P[cur].id==='sharpness')(fs.hidden?pv:fs).querySelectorAll('.txt').forEach(fitTxt);
   if(!fs.hidden){paint(fc,fs);return;}
   const [W,H,d]=paint(pc,pv);
   const mt=`Preview ${W}×${H} screen pixels · pixel ratio ${+d.toFixed(2)} · screen ${Math.round(screen.width*d)}×${Math.round(screen.height*d)} · judge ${P[cur].anim?'motion':'gamma and sharpness'} in fullscreen`;

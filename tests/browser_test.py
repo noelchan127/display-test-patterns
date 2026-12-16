@@ -192,11 +192,17 @@ def devices(b):
                 x = e["x"] + e.get("tx", 0)
                 left = x if e["a"] == "left" else x - e["w"] if e["a"] == "right" else x - e["w"] / 2
                 check(left >= -0.5 and left + e["w"] <= e["W"] + 0.5, f"{name} {where}: text off the canvas: {e['t'][:40]}")
+        def rows_fit(where, box):
+            cut = pg.evaluate("""(sel)=>{const t=document.querySelector(sel),tb=t.getBoundingClientRect();
+                return [...t.querySelectorAll('.l>div')].filter(e=>e.offsetParent&&e.getBoundingClientRect().bottom>tb.bottom+.5).map(e=>e.style.fontSize)}""", box + " .txt")
+            check(not cut, f"{name} {where}: text sample rows cut off: {cut}")
         for pid in ids:
             pg.evaluate("window._txt=[]")
             pg.evaluate(f"location.hash='{pid}'")
             pg.wait_for_timeout(350 if pid in ("motion", "frameskip") else 100)
             text_inside(f"preview {pid}", "pc")
+            if pid == "sharpness":
+                rows_fit("preview", "#pv")
         pg.evaluate("location.hash='black'")
         pg.click("#go")
         pg.wait_for_timeout(200)
@@ -207,6 +213,8 @@ def devices(b):
             c = pg.evaluate("[document.getElementById('fc').width,document.getElementById('fc').height]")
             check(abs(c[0] - round(w * d)) <= 1 and abs(c[1] - round(h * d)) <= 1, f"{name} {pid}: fullscreen canvas {c} doesn't fill the screen")
             text_inside(f"fullscreen {pid}", "fc")
+            if pid == "sharpness":
+                rows_fit("fullscreen", "#fs")
             check(pg.evaluate("(()=>{const r=document.getElementById('hint').getBoundingClientRect();return r.left>=-.5&&r.right<=innerWidth+.5&&r.bottom<=innerHeight})()"),
                   f"{name} {pid}: fullscreen controls off screen")
         pg.keyboard.press("Escape")
