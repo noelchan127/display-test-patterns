@@ -16,7 +16,8 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 1. Edit `nitpixel.html`.
 2. Check it the way CI does (`.github/workflows/release.yml`, "check" job): no external `src`/`href`/`url()`/`@import`, no network APIs, and the inline script passes `node --check`. Then run the browser test, which CI also runs ("browser" job) and which must pass before a release: `pip install -r tests/requirements.txt && python -m playwright install chromium && python tests/browser_test.py` (set `NITPIXEL_PAGE` to test another copy). Extend it when you add patterns or behaviour, and look at visual changes in a headless browser yourself.
 3. **Don't change the version** for ordinary changes. Note them in `.github/release-notes.md` for the next release.
-4. Push to `main`.
+4. If the change alters how the page looks, retake the README pictures in `docs/screenshots/` (1280 px wide, 1x scaling, fullscreen patterns at 1280×720; the version number is hidden in the `app-*` ones so they don't go out of date).
+5. Push to `main`.
 
 ## Releasing (only when the owner explicitly says so)
 - Bump the version in all five places, which CI checks match: `VERSION`, the `<meta name="app-version">` tag, the header (`>vX.Y.Z<`), the About section (`>X.Y.Z<`), and `.github/release-notes.md` (must mention the version).

@@ -4,6 +4,32 @@
 
 The page is one self-contained HTML file. It never connects to the internet, so it works offline.
 
+## Screenshots
+
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/app-dark.png">
+<img src="docs/screenshots/app-light.png" alt="Nitpixel with the Colour and saturation pattern open: pattern buttons at the top, the preview, and notes on what you should see and what to adjust">
+</picture>
+
+Some of the patterns in fullscreen:
+
+<table>
+<tr>
+<td width="50%" align="center"><img src="docs/screenshots/gradients.png" alt="Smooth grey, red, green, blue and near-black ramps"><br>Gradients</td>
+<td width="50%" align="center"><img src="docs/screenshots/white-balance.png" alt="Grey steps above grids of slightly cooler, warmer, greener and pinker greys"><br>White balance</td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="docs/screenshots/motion-clarity.png" alt="The same moving block at 60, 30, 15 and 7.5 frames per second, with measured refresh rate and dropped frames"><br>Motion clarity</td>
+<td width="50%" align="center"><img src="docs/screenshots/text-sharpness.png" alt="Text from 9 to 24 pixels on white and black, above fine line patterns"><br>Text &amp; sharpness</td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="docs/screenshots/chroma-444.png" alt="Coloured text on coloured backgrounds, above one-pixel colour line patterns"><br>Chroma 4:4:4</td>
+<td width="50%" align="center"><img src="docs/screenshots/edges-overscan.png" alt="Coloured outlines 1, 2, 3 and 5 percent in from the screen edge"><br>Edges &amp; overscan</td>
+</tr>
+</table>
+
+These pictures are scaled down, so don't judge your screen by them. Open the page itself for that.
+
 ## Using it
 
 **Online:** open [noelchan127.github.io/nitpixel](https://noelchan127.github.io/nitpixel/). It's always the latest release.
